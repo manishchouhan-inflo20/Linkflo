@@ -16,6 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Copy, Check, Loader2, Link2, Sparkles, RefreshCw, CheckCircle2, AlertCircle } from "lucide-react";
+import { getSymbolName } from "@/lib/symbol-names";
 import type { SymbolSet, GlyphRecord } from "@shared/schema";
 
 const formSchema = z.object({
@@ -308,7 +309,7 @@ export default function GeneratePage() {
                               data-testid={`symbol-name-${index}`}
                             >
                               <span className="text-2xl font-medium">{glyph}</span>
-                              <span className="text-xs text-muted-foreground">{glyph}</span>
+                              <span className="text-xs text-muted-foreground text-center max-w-20">{getSymbolName(glyph)}</span>
                             </div>
                           ))}
                         </div>

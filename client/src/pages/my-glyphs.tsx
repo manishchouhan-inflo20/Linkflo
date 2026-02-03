@@ -29,6 +29,7 @@ import {
   Trash2
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { getSymbolName } from "@/lib/symbol-names";
 import type { GlyphRecord } from "@shared/schema";
 
 export default function MyGlyphsPage() {
@@ -289,7 +290,7 @@ export default function MyGlyphsPage() {
                             className="flex flex-col items-center gap-1"
                           >
                             <span className="text-2xl font-medium">{glyph}</span>
-                            <span className="text-xs text-muted-foreground">{glyph}</span>
+                            <span className="text-xs text-muted-foreground text-center max-w-20">{getSymbolName(glyph)}</span>
                           </div>
                         ))}
                       </div>

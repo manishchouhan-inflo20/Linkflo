@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -12,10 +12,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
 import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
-import { Loader2, Plus, X, Palette, Sparkles } from "lucide-react";
+import { Loader2, Plus, X, Palette, Sparkles, Pencil, AlertTriangle, Hash, Calendar } from "lucide-react";
+import type { SymbolSet } from "@shared/schema";
 
 const formSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters").max(50, "Name must be less than 50 characters"),
@@ -47,6 +49,14 @@ export default function CreateSymbolSetPage() {
   const [, navigate] = useLocation();
   const { user, isLoading: authLoading } = useAuth();
   const [parsedSymbols, setParsedSymbols] = useState<string[]>([]);
+  const [isEditingCodeword, setIsEditingCodeword] = useState(false);
+
+  const { data: mySets = [], isLoading: setsLoading } = useQuery<SymbolSet[]>({
+    queryKey: ["/api/my-symbol-sets"],
+    enabled: !!user,
+  });
+
+  const existingCodeword = mySets.length > 0 ? mySets[0].codeword : null;
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -59,6 +69,12 @@ export default function CreateSymbolSetPage() {
       symbolsText: "",
     },
   });
+
+  useEffect(() => {
+    if (existingCodeword && !form.getValues("codeword")) {
+      form.setValue("codeword", existingCodeword);
+    }
+  }, [existingCodeword, form]);
 
   const createMutation = useMutation({
     mutationFn: async (values: FormValues) => {
@@ -76,11 +92,20 @@ export default function CreateSymbolSetPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/symbol-sets"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/my-symbol-sets"] });
       toast({
         title: "Symbol Set Created!",
         description: "Your custom symbol set is now available for use.",
       });
-      navigate("/generate");
+      form.reset({
+        name: "",
+        codeword: existingCodeword || "",
+        description: "",
+        script: "",
+        symbolsText: "",
+      });
+      setParsedSymbols([]);
+      setIsEditingCodeword(false);
     },
     onError: (error: Error) => {
       toast({
@@ -132,7 +157,7 @@ export default function CreateSymbolSetPage() {
     createMutation.mutate(values);
   };
 
-  if (authLoading) {
+  if (authLoading || setsLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
@@ -159,8 +184,11 @@ export default function CreateSymbolSetPage() {
     );
   }
 
+  const currentCodeword = form.watch("codeword");
+  const isCodewordChanged = existingCodeword && currentCodeword !== existingCodeword;
+
   return (
-    <div className="container mx-auto px-4 py-8 max-w-3xl">
+    <div className="container mx-auto px-4 py-8 max-w-4xl">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -182,30 +210,129 @@ export default function CreateSymbolSetPage() {
                   Your Codeword
                 </CardTitle>
                 <CardDescription>
-                  This unique identifier will be applied to all your custom symbol sets
+                  This unique identifier is applied to all your custom symbol sets
                 </CardDescription>
               </CardHeader>
-              <CardContent>
-                <FormField
-                  control={form.control}
-                  name="codeword"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Codeword</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="my-custom-set"
-                          {...field}
-                          data-testid="input-codeword"
-                        />
-                      </FormControl>
-                      <FormDescription>
-                        Lowercase letters, numbers, hyphens, and underscores only (3-32 characters)
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+              <CardContent className="space-y-4">
+                {existingCodeword && !isEditingCodeword ? (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+                      <div className="flex items-center gap-2">
+                        <Hash className="w-4 h-4 text-muted-foreground" />
+                        <code className="text-lg font-mono">{existingCodeword}</code>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setIsEditingCodeword(true)}
+                        className="gap-1"
+                        data-testid="button-edit-codeword"
+                      >
+                        <Pencil className="w-3 h-3" />
+                        Edit
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {existingCodeword && isEditingCodeword && (
+                      <Alert variant="destructive">
+                        <AlertTriangle className="h-4 w-4" />
+                        <AlertDescription>
+                          Changing your codeword will affect all your existing symbol sets ({mySets.length} sets). 
+                          They will all use the new codeword going forward.
+                        </AlertDescription>
+                      </Alert>
+                    )}
+                    <FormField
+                      control={form.control}
+                      name="codeword"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Codeword</FormLabel>
+                          <FormControl>
+                            <div className="flex gap-2">
+                              <Input
+                                placeholder="my-custom-set"
+                                {...field}
+                                data-testid="input-codeword"
+                              />
+                              {existingCodeword && isEditingCodeword && (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  onClick={() => {
+                                    form.setValue("codeword", existingCodeword);
+                                    setIsEditingCodeword(false);
+                                  }}
+                                  data-testid="button-cancel-edit"
+                                >
+                                  Cancel
+                                </Button>
+                              )}
+                            </div>
+                          </FormControl>
+                          <FormDescription>
+                            Lowercase letters, numbers, hyphens, and underscores only (3-32 characters)
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                )}
+
+                {mySets.length > 0 && (
+                  <div className="pt-4 border-t">
+                    <h3 className="text-sm font-medium mb-3 flex items-center gap-2">
+                      <Palette className="w-4 h-4" />
+                      My Symbol Sets ({mySets.length})
+                    </h3>
+                    <div className="grid gap-3">
+                      {mySets.map((set) => (
+                        <div
+                          key={set.id}
+                          className="p-3 bg-muted/30 rounded-lg space-y-2"
+                          data-testid={`my-set-${set.id}`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0 flex-1">
+                              <h4 className="font-medium truncate">{set.name}</h4>
+                              {set.description && (
+                                <p className="text-sm text-muted-foreground truncate">{set.description}</p>
+                              )}
+                            </div>
+                            <Badge variant="secondary">{set.script}</Badge>
+                          </div>
+                          <div className="flex items-center justify-between text-sm text-muted-foreground">
+                            <span>{set.symbolCount} symbols</span>
+                            <div className="flex items-center gap-1">
+                              <Calendar className="w-3 h-3" />
+                              <span>
+                                {set.createdAt
+                                  ? new Date(set.createdAt).toLocaleDateString()
+                                  : "Unknown"}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap gap-1">
+                            {set.symbols.slice(0, 8).map((sym, i) => (
+                              <Badge key={i} variant="outline" className="text-xs">
+                                {sym}
+                              </Badge>
+                            ))}
+                            {set.symbols.length > 8 && (
+                              <Badge variant="outline" className="text-xs">
+                                +{set.symbols.length - 8}
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
@@ -213,7 +340,7 @@ export default function CreateSymbolSetPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Palette className="w-5 h-5" />
-                  Symbol Set Details
+                  New Symbol Set
                 </CardTitle>
                 <CardDescription>
                   Create a personalized set of symbols (8-256 symbols, max 8 characters each)

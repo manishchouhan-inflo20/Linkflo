@@ -14,21 +14,15 @@ import {
   Calendar, 
   Loader2,
   LogIn,
-  Palette,
-  Hash
+  Palette
 } from "lucide-react";
-import type { GlyphRecord, SymbolSet } from "@shared/schema";
+import type { GlyphRecord } from "@shared/schema";
 
 export default function MyGlyphsPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
 
   const { data: glyphs = [], isLoading } = useQuery<GlyphRecord[]>({
     queryKey: ["/api/my-glyphs"],
-    enabled: isAuthenticated,
-  });
-
-  const { data: symbolSets = [], isLoading: setsLoading } = useQuery<SymbolSet[]>({
-    queryKey: ["/api/my-symbol-sets"],
     enabled: isAuthenticated,
   });
 
@@ -78,88 +72,16 @@ export default function MyGlyphsPage() {
           <div>
             <h1 className="text-3xl font-bold mb-2">My Glyphs</h1>
             <p className="text-muted-foreground">
-              Manage your created glyph sequences and symbol sets
+              Manage your created glyph sequences
             </p>
           </div>
-          <div className="flex gap-2">
-            <Link href="/create-symbol-set">
-              <Button variant="outline" className="gap-2" data-testid="button-create-set">
-                <Palette className="w-4 h-4" />
-                Create Set
-              </Button>
-            </Link>
-            <Link href="/generate">
-              <Button className="gap-2" data-testid="button-create-new">
-                <Plus className="w-4 h-4" />
-                Create Glyph
-              </Button>
-            </Link>
-          </div>
+          <Link href="/generate">
+            <Button className="gap-2" data-testid="button-create-new">
+              <Plus className="w-4 h-4" />
+              Create New
+            </Button>
+          </Link>
         </div>
-
-        {symbolSets.length > 0 && (
-          <div className="mb-8">
-            <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-              <Palette className="w-5 h-5" />
-              My Symbol Sets
-            </h2>
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {symbolSets.map((set, index) => (
-                <motion.div
-                  key={set.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.3, delay: index * 0.05 }}
-                >
-                  <Card className="hover-elevate" data-testid={`card-symbol-set-${set.id}`}>
-                    <CardContent className="pt-4 space-y-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <h3 className="font-medium truncate">{set.name}</h3>
-                          {set.description && (
-                            <p className="text-sm text-muted-foreground truncate">{set.description}</p>
-                          )}
-                        </div>
-                        <Badge variant="secondary">{set.script}</Badge>
-                      </div>
-                      {set.codeword && (
-                        <div className="flex items-center gap-2 text-sm">
-                          <Hash className="w-4 h-4 text-muted-foreground" />
-                          <code className="bg-muted px-2 py-0.5 rounded text-xs">{set.codeword}</code>
-                        </div>
-                      )}
-                      <div className="flex items-center justify-between text-sm text-muted-foreground">
-                        <span>{set.symbolCount} symbols</span>
-                        <span>
-                          {set.createdAt
-                            ? new Date(set.createdAt).toLocaleDateString()
-                            : "Unknown"}
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap gap-1 pt-1">
-                        {set.symbols.slice(0, 6).map((sym, i) => (
-                          <Badge key={i} variant="outline" className="text-xs">
-                            {sym}
-                          </Badge>
-                        ))}
-                        {set.symbols.length > 6 && (
-                          <Badge variant="outline" className="text-xs">
-                            +{set.symbols.length - 6}
-                          </Badge>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-          <LayoutGrid className="w-5 h-5" />
-          My Glyphs
-        </h2>
 
         {isLoading ? (
           <div className="flex items-center justify-center py-20">

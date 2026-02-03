@@ -173,37 +173,19 @@ export default function CreateSymbolSetPage() {
           </p>
         </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Palette className="w-5 h-5" />
-              Symbol Set Details
-            </CardTitle>
-            <CardDescription>
-              Create a personalized set of symbols (8-256 symbols, max 8 characters each)
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Name</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="My Custom Symbols"
-                          {...field}
-                          data-testid="input-name"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Sparkles className="w-5 h-5" />
+                  Your Codeword
+                </CardTitle>
+                <CardDescription>
+                  This unique identifier will be applied to all your custom symbol sets
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
                 <FormField
                   control={form.control}
                   name="codeword"
@@ -218,8 +200,39 @@ export default function CreateSymbolSetPage() {
                         />
                       </FormControl>
                       <FormDescription>
-                        A unique identifier for your symbol set (lowercase letters, numbers, hyphens, underscores)
+                        Lowercase letters, numbers, hyphens, and underscores only (3-32 characters)
                       </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Palette className="w-5 h-5" />
+                  Symbol Set Details
+                </CardTitle>
+                <CardDescription>
+                  Create a personalized set of symbols (8-256 symbols, max 8 characters each)
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Name</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="My Custom Symbols"
+                          {...field}
+                          data-testid="input-name"
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -344,10 +357,10 @@ export default function CreateSymbolSetPage() {
                     </>
                   )}
                 </Button>
-              </form>
-            </Form>
-          </CardContent>
-        </Card>
+              </CardContent>
+            </Card>
+          </form>
+        </Form>
       </motion.div>
     </div>
   );

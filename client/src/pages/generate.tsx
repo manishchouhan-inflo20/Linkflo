@@ -14,6 +14,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { GlyphDisplay } from "@/components/glyph-display";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Copy, Check, Loader2, Link2, Sparkles, RefreshCw, CheckCircle2, AlertCircle } from "lucide-react";
 import type { SymbolSet, GlyphRecord } from "@shared/schema";
 
@@ -29,6 +30,7 @@ export default function GeneratePage() {
   const { toast } = useToast();
   const [result, setResult] = useState<GlyphRecord | null>(null);
   const [copied, setCopied] = useState(false);
+  const [showDescriptions, setShowDescriptions] = useState(true);
 
   const { data: symbolSets = [], isLoading: loadingSets } = useQuery<SymbolSet[]>({
     queryKey: ["/api/symbol-sets"],
@@ -274,6 +276,47 @@ export default function GeneratePage() {
                       script={result.script}
                       size="lg"
                     />
+
+                    <div className="flex items-center justify-center gap-2">
+                      <Checkbox
+                        id="show-descriptions"
+                        checked={showDescriptions}
+                        onCheckedChange={(checked) => setShowDescriptions(checked === true)}
+                        data-testid="checkbox-show-descriptions"
+                      />
+                      <label
+                        htmlFor="show-descriptions"
+                        className="text-sm cursor-pointer select-none"
+                      >
+                        Show descriptions
+                      </label>
+                    </div>
+
+                    {showDescriptions && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="text-left bg-muted/30 rounded-lg p-4 space-y-2"
+                        data-testid="descriptions-panel"
+                      >
+                        <p className="text-xs text-muted-foreground mb-3">
+                          Glyph sequence ({result.glyphSequence.length} symbols from {result.script}):
+                        </p>
+                        <div className="grid gap-1">
+                          {result.glyphSequence.map((glyph, index) => (
+                            <div
+                              key={index}
+                              className="flex items-center gap-3 text-sm"
+                              data-testid={`description-${index}`}
+                            >
+                              <span className="text-muted-foreground w-6 text-right">{index + 1}.</span>
+                              <span className="font-medium text-lg">{glyph}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </motion.div>
+                    )}
                     
                     <div className="space-y-2">
                       <Label className="text-sm text-muted-foreground">Short URL</Label>

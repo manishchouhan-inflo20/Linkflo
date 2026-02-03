@@ -1,10 +1,10 @@
-# GlyphURL
+# LinkFlo
 
 A multilingual visual URL shortening system that transforms links into scannable, customizable glyphs using text in any language.
 
 ## Overview
 
-GlyphURL is a next-generation URL shortening system that offers:
+LinkFlo is a next-generation URL shortening system that offers:
 - **10+ Language Support**: English, Chinese, Arabic, Hindi, Hebrew, Japanese, Korean, Russian, Thai, Spanish, and Emoji
 - **Full Customization**: Choose from words, characters, or emojis to create unique glyph sequences
 - **Script-Aware Rendering**: Proper RTL/LTR support for all languages

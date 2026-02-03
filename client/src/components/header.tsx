@@ -29,10 +29,10 @@ export function Header() {
         <div className="flex items-center gap-6">
           <Link href="/" data-testid="link-home">
             <div className="flex items-center gap-2 font-bold text-xl">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center text-primary-foreground text-sm">
-                G
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center text-primary-foreground text-sm font-bold">
+                L
               </div>
-              <span className="hidden sm:inline">GlyphURL</span>
+              <span className="hidden sm:inline">LinkFlo</span>
             </div>
           </Link>
 

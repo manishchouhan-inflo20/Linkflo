@@ -15,7 +15,7 @@ const ThemeProviderContext = createContext<ThemeProviderContextType>({
 export function ThemeProvider({
   children,
   defaultTheme = "system",
-  storageKey = "glyphurl-theme",
+  storageKey = "linkflo-theme",
 }: {
   children: React.ReactNode;
   defaultTheme?: Theme;

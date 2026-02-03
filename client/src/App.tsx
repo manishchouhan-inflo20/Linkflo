@@ -27,7 +27,7 @@ function Router() {
 
 function App() {
   return (
-    <ThemeProvider defaultTheme="system" storageKey="glyphurl-theme">
+    <ThemeProvider defaultTheme="system" storageKey="linkflo-theme">
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <div className="min-h-screen bg-background">

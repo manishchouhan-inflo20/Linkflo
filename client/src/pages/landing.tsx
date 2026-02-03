@@ -70,7 +70,7 @@ export default function LandingPage() {
             </h1>
             
             <p className="text-lg md:text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-              Unlike QR codes, GlyphURL offers complete visual customization with multilingual support.
+              Unlike QR codes, LinkFlo offers complete visual customization with multilingual support.
               Create scannable, memorable links using characters from any language.
             </p>
             
@@ -125,7 +125,7 @@ export default function LandingPage() {
             className="text-center mb-12"
           >
             <h2 className="text-3xl md:text-4xl font-bold mb-4">
-              Why Choose GlyphURL?
+              Why Choose LinkFlo?
             </h2>
             <p className="text-muted-foreground max-w-2xl mx-auto">
               A next-generation URL shortening system that puts visual customization and multilingual support first.
@@ -236,7 +236,7 @@ export default function LandingPage() {
 
       <footer className="py-8 border-t">
         <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
-          <p>GlyphURL - Multilingual Visual URL Shortening</p>
+          <p>LinkFlo - Multilingual Visual URL Shortening</p>
         </div>
       </footer>
     </div>

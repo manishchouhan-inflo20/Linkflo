@@ -14,7 +14,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { GlyphDisplay } from "@/components/glyph-display";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Copy, Check, Loader2, Link2, Sparkles, RefreshCw } from "lucide-react";
+import { Copy, Check, Loader2, Link2, Sparkles, RefreshCw, CheckCircle2, AlertCircle } from "lucide-react";
 import type { SymbolSet, GlyphRecord } from "@shared/schema";
 
 const formSchema = z.object({
@@ -36,6 +36,7 @@ export default function GeneratePage() {
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
+    mode: "onChange",
     defaultValues: {
       url: "",
       symbolSetId: "",
@@ -117,19 +118,37 @@ export default function GeneratePage() {
                   <FormField
                     control={form.control}
                     name="url"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>URL</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="https://example.com"
-                            {...field}
-                            data-testid="input-url"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
+                    render={({ field }) => {
+                      const urlValue = form.watch("url");
+                      const urlError = form.formState.errors.url;
+                      const isValid = urlValue && !urlError;
+                      
+                      return (
+                        <FormItem>
+                          <FormLabel>URL</FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <Input
+                                placeholder="https://example.com"
+                                {...field}
+                                data-testid="input-url"
+                                className={isValid ? "pr-10 border-green-500" : urlError ? "pr-10 border-destructive" : ""}
+                              />
+                              {urlValue && (
+                                <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                                  {isValid ? (
+                                    <CheckCircle2 className="w-4 h-4 text-green-500" />
+                                  ) : (
+                                    <AlertCircle className="w-4 h-4 text-destructive" />
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      );
+                    }}
                   />
 
                   <FormField

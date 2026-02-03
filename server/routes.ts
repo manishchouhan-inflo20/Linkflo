@@ -175,6 +175,20 @@ export async function registerRoutes(
     }
   });
 
+  // Delete a glyph record (authenticated, owner only)
+  app.delete("/api/glyphs/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const deleted = await storage.deleteGlyphRecord(req.params.id, userId);
+      if (!deleted) {
+        return res.status(404).json({ message: "Glyph not found or not authorized" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
   // ===== Language Stats API =====
   
   // Get language statistics

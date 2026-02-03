@@ -38,6 +38,7 @@ export interface IStorage {
   getGlyphRecordByShortCode(shortCode: string): Promise<GlyphRecord | undefined>;
   getUserGlyphRecords(userId: string): Promise<GlyphRecord[]>;
   incrementAccessCount(id: string): Promise<void>;
+  deleteGlyphRecord(id: string, userId: string): Promise<boolean>;
   
   // Language Stats
   getLanguageStats(): Promise<LanguageStat[]>;
@@ -158,6 +159,13 @@ class DatabaseStorage implements IStorage {
         .set({ accessCount: (record.accessCount || 0) + 1 })
         .where(eq(glyphRecords.id, id));
     }
+  }
+
+  async deleteGlyphRecord(id: string, userId: string): Promise<boolean> {
+    const result = await db.delete(glyphRecords)
+      .where(and(eq(glyphRecords.id, id), eq(glyphRecords.createdBy, userId)))
+      .returning();
+    return result.length > 0;
   }
 
   // Language Stats

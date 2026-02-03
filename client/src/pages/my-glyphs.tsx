@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { motion } from "framer-motion";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,8 @@ import {
   Loader2,
   LogIn,
   Copy,
-  Check
+  Check,
+  Trash2
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { GlyphRecord } from "@shared/schema";
@@ -50,6 +52,37 @@ export default function MyGlyphsPage() {
       title: "Copied!",
       description: "Short URL copied to clipboard",
     });
+  };
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await apiRequest("DELETE", `/api/glyphs/${id}`);
+      if (!response.ok) {
+        throw new Error("Failed to delete");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/my-glyphs"] });
+      setSelectedGlyph(null);
+      toast({
+        title: "Deleted",
+        description: "Glyph has been deleted successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete glyph",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDelete = (id: string) => {
+    if (confirm("Are you sure you want to delete this glyph? This cannot be undone.")) {
+      deleteMutation.mutate(id);
+    }
   };
 
   const MAX_PREVIEW_GLYPHS = 4;
@@ -309,6 +342,22 @@ export default function MyGlyphsPage() {
                       </a>
                     </Button>
                   </div>
+
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full gap-2 text-destructive hover:bg-destructive hover:text-destructive-foreground"
+                    onClick={() => handleDelete(selectedGlyph.id)}
+                    disabled={deleteMutation.isPending}
+                    data-testid="button-popup-delete"
+                  >
+                    {deleteMutation.isPending ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Trash2 className="w-4 h-4" />
+                    )}
+                    Delete Glyph
+                  </Button>
                 </div>
               </>
             )}

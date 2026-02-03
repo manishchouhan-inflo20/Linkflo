@@ -29,17 +29,17 @@ const scriptDirections: Record<string, "ltr" | "rtl"> = {
 };
 
 const sizeClasses = {
-  sm: "text-lg gap-1",
-  md: "text-2xl gap-2",
-  lg: "text-4xl gap-3",
-  xl: "text-6xl gap-4",
+  sm: "text-sm gap-1",
+  md: "text-base gap-2",
+  lg: "text-xl gap-2",
+  xl: "text-2xl gap-3",
 };
 
 const glyphSizeClasses = {
-  sm: "w-8 h-8",
-  md: "w-12 h-12",
-  lg: "w-16 h-16",
-  xl: "w-24 h-24",
+  sm: "min-w-8 h-8 px-2",
+  md: "min-w-12 h-12 px-3",
+  lg: "min-w-16 h-14 px-4",
+  xl: "min-w-24 h-20 px-5",
 };
 
 export function GlyphDisplay({

@@ -19,6 +19,7 @@ import { Loader2, Plus, X, Palette, Sparkles } from "lucide-react";
 
 const formSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters").max(50, "Name must be less than 50 characters"),
+  codeword: z.string().min(3, "Codeword must be at least 3 characters").max(32, "Codeword must be less than 32 characters").regex(/^[a-z0-9_-]+$/, "Codeword can only contain lowercase letters, numbers, hyphens, and underscores"),
   description: z.string().max(200, "Description must be less than 200 characters").optional(),
   script: z.string().min(1, "Please select a script type"),
   symbolsText: z.string().min(1, "Please enter at least one symbol"),
@@ -52,6 +53,7 @@ export default function CreateSymbolSetPage() {
     mode: "onChange",
     defaultValues: {
       name: "",
+      codeword: "",
       description: "",
       script: "",
       symbolsText: "",
@@ -63,6 +65,7 @@ export default function CreateSymbolSetPage() {
       const symbols = parseSymbols(values.symbolsText);
       const response = await apiRequest("POST", "/api/symbol-sets", {
         name: values.name,
+        codeword: values.codeword,
         description: values.description || "",
         script: values.script,
         symbols: symbols,
@@ -196,6 +199,27 @@ export default function CreateSymbolSetPage() {
                           data-testid="input-name"
                         />
                       </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="codeword"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Codeword</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="my-custom-set"
+                          {...field}
+                          data-testid="input-codeword"
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        A unique identifier for your symbol set (lowercase letters, numbers, hyphens, underscores)
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}

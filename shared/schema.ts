@@ -11,6 +11,7 @@ export const symbolSets = pgTable("symbol_sets", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: varchar("name", { length: 100 }).notNull(),
   description: text("description"),
+  codeword: varchar("codeword", { length: 32 }).unique(), // Unique identifier for custom sets
   script: varchar("script", { length: 50 }).notNull(), // e.g., "latin", "han", "arabic", "devanagari"
   symbols: text("symbols").array().notNull(), // Array of symbols/characters
   symbolCount: integer("symbol_count").notNull(),

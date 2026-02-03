@@ -1,16 +1,189 @@
 import type { Express } from "express";
-import { createServer, type Server } from "http";
+import { type Server } from "http";
+import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 import { storage } from "./storage";
+import { encodeUrlSchema, decodeGlyphSchema, insertSymbolSetSchema, insertInflotypeSchema } from "@shared/schema";
+import { ZodError } from "zod";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  // Setup Replit authentication
+  await setupAuth(app);
+  registerAuthRoutes(app);
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  // Error handling helper
+  const handleError = (res: any, error: any) => {
+    if (error instanceof ZodError) {
+      return res.status(400).json({ message: "Validation error", errors: error.errors });
+    }
+    console.error(error);
+    return res.status(500).json({ message: "Internal server error" });
+  };
+
+  // ===== Symbol Sets API =====
+  
+  // Get all public symbol sets
+  app.get("/api/symbol-sets", async (req, res) => {
+    try {
+      const sets = await storage.getPublicSymbolSets();
+      res.json(sets);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
+  // Get symbol set by ID
+  app.get("/api/symbol-sets/:id", async (req, res) => {
+    try {
+      const set = await storage.getSymbolSet(req.params.id);
+      if (!set) {
+        return res.status(404).json({ message: "Symbol set not found" });
+      }
+      res.json(set);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
+  // Create symbol set (authenticated)
+  app.post("/api/symbol-sets", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = insertSymbolSetSchema.parse({ ...req.body, createdBy: userId });
+      const set = await storage.createSymbolSet(validatedData);
+      res.status(201).json(set);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
+  // ===== Inflotypes API =====
+  
+  // Get all public inflotypes
+  app.get("/api/inflotypes", async (req, res) => {
+    try {
+      const inflotypes = await storage.getPublicInflotypes();
+      res.json(inflotypes);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
+  // Get inflotype by ID
+  app.get("/api/inflotypes/:id", async (req, res) => {
+    try {
+      const inflotype = await storage.getInflotype(req.params.id);
+      if (!inflotype) {
+        return res.status(404).json({ message: "Inflotype not found" });
+      }
+      res.json(inflotype);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
+  // Create inflotype (authenticated)
+  app.post("/api/inflotypes", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = insertInflotypeSchema.parse({ ...req.body, createdBy: userId });
+      const inflotype = await storage.createInflotype(validatedData);
+      res.status(201).json(inflotype);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
+  // ===== Glyph Encoding/Decoding API =====
+  
+  // Encode URL to glyphs
+  app.post("/api/encode", async (req: any, res) => {
+    try {
+      const input = encodeUrlSchema.parse(req.body);
+      const userId = req.user?.claims?.sub;
+      
+      const result = await storage.encodeUrl({
+        ...input,
+        createdBy: userId,
+      });
+      
+      res.json(result);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
+  // Decode glyphs to URL
+  app.post("/api/decode", async (req, res) => {
+    try {
+      const input = decodeGlyphSchema.parse(req.body);
+      const result = await storage.decodeGlyphs(input);
+      
+      if (!result) {
+        return res.status(404).json({ message: "No matching URL found" });
+      }
+      
+      res.json(result);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
+  // Resolve short code to URL (for redirect)
+  app.get("/api/r/:shortCode", async (req, res) => {
+    try {
+      const record = await storage.getGlyphRecordByShortCode(req.params.shortCode);
+      if (!record) {
+        return res.status(404).json({ message: "URL not found" });
+      }
+      
+      // Increment access count
+      await storage.incrementAccessCount(record.id);
+      
+      res.json({ url: record.originalUrl });
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
+  // ===== User's Glyph Records =====
+  
+  // Get user's glyph records
+  app.get("/api/my-glyphs", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const records = await storage.getUserGlyphRecords(userId);
+      res.json(records);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
+  // ===== Language Stats API =====
+  
+  // Get language statistics
+  app.get("/api/stats/languages", async (req, res) => {
+    try {
+      const stats = await storage.getLanguageStats();
+      res.json(stats);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
+  // ===== Default Symbol Sets (for initialization) =====
+  
+  // Get default symbol sets
+  app.get("/api/defaults/symbol-sets", async (req, res) => {
+    try {
+      const sets = await storage.getDefaultSymbolSets();
+      res.json(sets);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
 
   return httpServer;
 }

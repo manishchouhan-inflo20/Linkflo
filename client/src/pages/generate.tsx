@@ -1,0 +1,304 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { motion, AnimatePresence } from "framer-motion";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Slider } from "@/components/ui/slider";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { GlyphDisplay } from "@/components/glyph-display";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { Copy, Check, Loader2, Link2, Sparkles, RefreshCw } from "lucide-react";
+import type { SymbolSet, GlyphRecord } from "@shared/schema";
+
+const formSchema = z.object({
+  url: z.string().url("Please enter a valid URL"),
+  symbolSetId: z.string().optional(),
+  glyphCount: z.number().min(3).max(25),
+});
+
+type FormValues = z.infer<typeof formSchema>;
+
+export default function GeneratePage() {
+  const { toast } = useToast();
+  const [result, setResult] = useState<GlyphRecord | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const { data: symbolSets = [], isLoading: loadingSets } = useQuery<SymbolSet[]>({
+    queryKey: ["/api/symbol-sets"],
+  });
+
+  const form = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      url: "",
+      symbolSetId: "",
+      glyphCount: 6,
+    },
+  });
+
+  const encodeMutation = useMutation({
+    mutationFn: async (values: FormValues) => {
+      const response = await apiRequest("POST", "/api/encode", {
+        url: values.url,
+        symbolSetId: values.symbolSetId || undefined,
+        glyphCount: values.glyphCount,
+      });
+      return response.json();
+    },
+    onSuccess: (data: GlyphRecord) => {
+      setResult(data);
+      queryClient.invalidateQueries({ queryKey: ["/api/my-glyphs"] });
+      toast({
+        title: "Glyph Created!",
+        description: "Your URL has been transformed into a beautiful glyph sequence.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create glyph",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleCopy = async () => {
+    if (result) {
+      const shareUrl = `${window.location.origin}/r/${result.shortCode}`;
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+      toast({
+        title: "Copied!",
+        description: "Short URL copied to clipboard",
+      });
+    }
+  };
+
+  const onSubmit = (values: FormValues) => {
+    encodeMutation.mutate(values);
+  };
+
+  return (
+    <div className="container mx-auto px-4 py-8 max-w-4xl">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+      >
+        <div className="text-center mb-8">
+          <h1 className="text-3xl md:text-4xl font-bold mb-2">Generate Glyph</h1>
+          <p className="text-muted-foreground">
+            Transform any URL into a beautiful, scannable glyph sequence
+          </p>
+        </div>
+
+        <div className="grid md:grid-cols-2 gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Link2 className="w-5 h-5" />
+                URL Input
+              </CardTitle>
+              <CardDescription>
+                Enter the URL you want to transform
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                  <FormField
+                    control={form.control}
+                    name="url"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>URL</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="https://example.com"
+                            {...field}
+                            data-testid="input-url"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="symbolSetId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Symbol Set</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger data-testid="select-symbol-set">
+                              <SelectValue placeholder="Choose a symbol set" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {loadingSets ? (
+                              <SelectItem value="loading" disabled>Loading...</SelectItem>
+                            ) : symbolSets.length === 0 ? (
+                              <SelectItem value="default">Default (English Words)</SelectItem>
+                            ) : (
+                              symbolSets.map((set) => (
+                                <SelectItem key={set.id} value={set.id}>
+                                  {set.name} ({set.symbolCount} symbols)
+                                </SelectItem>
+                              ))
+                            )}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="glyphCount"
+                    render={({ field }) => (
+                      <FormItem>
+                        <div className="flex items-center justify-between">
+                          <FormLabel>Glyph Count</FormLabel>
+                          <span className="text-sm text-muted-foreground">
+                            {field.value} glyphs
+                          </span>
+                        </div>
+                        <FormControl>
+                          <Slider
+                            min={3}
+                            max={25}
+                            step={1}
+                            value={[field.value]}
+                            onValueChange={(value) => field.onChange(value[0])}
+                            data-testid="slider-glyph-count"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <Button
+                    type="submit"
+                    className="w-full gap-2"
+                    disabled={encodeMutation.isPending}
+                    data-testid="button-generate"
+                  >
+                    {encodeMutation.isPending ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Generating...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-4 h-4" />
+                        Generate Glyph
+                      </>
+                    )}
+                  </Button>
+                </form>
+              </Form>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Sparkles className="w-5 h-5" />
+                Result
+              </CardTitle>
+              <CardDescription>
+                Your generated glyph sequence will appear here
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="min-h-[300px] flex flex-col items-center justify-center">
+              <AnimatePresence mode="wait">
+                {result ? (
+                  <motion.div
+                    key="result"
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    className="w-full text-center space-y-6"
+                  >
+                    <GlyphDisplay
+                      glyphs={result.glyphSequence}
+                      script={result.script}
+                      size="lg"
+                    />
+                    
+                    <div className="space-y-2">
+                      <Label className="text-sm text-muted-foreground">Short URL</Label>
+                      <div className="flex items-center gap-2">
+                        <Input
+                          value={`${window.location.origin}/r/${result.shortCode}`}
+                          readOnly
+                          className="text-center"
+                          data-testid="input-short-url"
+                        />
+                        <Button
+                          size="icon"
+                          variant="outline"
+                          onClick={handleCopy}
+                          data-testid="button-copy"
+                        >
+                          {copied ? (
+                            <Check className="w-4 h-4 text-green-500" />
+                          ) : (
+                            <Copy className="w-4 h-4" />
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+
+                    <div className="text-sm text-muted-foreground">
+                      <p>Script: {result.script}</p>
+                      <p>Original: {result.originalUrl}</p>
+                    </div>
+
+                    <Button
+                      variant="outline"
+                      onClick={() => setResult(null)}
+                      className="gap-2"
+                      data-testid="button-new"
+                    >
+                      <RefreshCw className="w-4 h-4" />
+                      Create Another
+                    </Button>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="empty"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="text-center text-muted-foreground"
+                  >
+                    <div className="w-24 h-24 mx-auto mb-4 rounded-full bg-muted/50 flex items-center justify-center">
+                      <Sparkles className="w-10 h-10 text-muted-foreground/50" />
+                    </div>
+                    <p>Enter a URL and click Generate to create your glyph</p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </CardContent>
+          </Card>
+        </div>
+      </motion.div>
+    </div>
+  );
+}

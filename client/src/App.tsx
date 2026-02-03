@@ -3,14 +3,23 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ThemeProvider } from "@/components/theme-provider";
+import { Header } from "@/components/header";
+import LandingPage from "@/pages/landing";
+import GeneratePage from "@/pages/generate";
+import ScanPage from "@/pages/scan";
+import MyGlyphsPage from "@/pages/my-glyphs";
+import RedirectPage from "@/pages/redirect";
 import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
     <Switch>
-      {/* Add pages below */}
-      {/* <Route path="/" component={Home}/> */}
-      {/* Fallback to 404 */}
+      <Route path="/" component={LandingPage} />
+      <Route path="/generate" component={GeneratePage} />
+      <Route path="/scan" component={ScanPage} />
+      <Route path="/my-glyphs" component={MyGlyphsPage} />
+      <Route path="/r/:shortCode" component={RedirectPage} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -18,12 +27,19 @@ function Router() {
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router />
-      </TooltipProvider>
-    </QueryClientProvider>
+    <ThemeProvider defaultTheme="system" storageKey="glyphurl-theme">
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <div className="min-h-screen bg-background">
+            <Header />
+            <main>
+              <Router />
+            </main>
+          </div>
+          <Toaster />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
   );
 }
 

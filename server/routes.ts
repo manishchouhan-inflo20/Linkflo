@@ -65,7 +65,10 @@ export async function registerRoutes(
       const validatedData = insertSymbolSetSchema.parse({ ...req.body, createdBy: userId });
       const set = await storage.createSymbolSet(validatedData);
       res.status(201).json(set);
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.code === '23505' && error?.constraint === 'symbol_sets_codeword_key') {
+        return res.status(400).json({ message: "This codeword is already in use. Please choose a different one." });
+      }
       handleError(res, error);
     }
   });

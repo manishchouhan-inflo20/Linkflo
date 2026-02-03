@@ -47,6 +47,17 @@ export async function registerRoutes(
     }
   });
 
+  // Get user's symbol sets (authenticated)
+  app.get("/api/my-symbol-sets", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const sets = await storage.getUserSymbolSets(userId);
+      res.json(sets);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
   // Create symbol set (authenticated)
   app.post("/api/symbol-sets", isAuthenticated, async (req: any, res) => {
     try {

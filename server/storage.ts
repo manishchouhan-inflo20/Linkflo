@@ -24,6 +24,7 @@ export interface IStorage {
   getPublicSymbolSets(): Promise<SymbolSet[]>;
   getDefaultSymbolSets(): Promise<SymbolSet[]>;
   getSymbolSet(id: string): Promise<SymbolSet | undefined>;
+  getUserSymbolSets(userId: string): Promise<SymbolSet[]>;
   createSymbolSet(data: InsertSymbolSet): Promise<SymbolSet>;
   
   // Inflotypes
@@ -56,6 +57,12 @@ class DatabaseStorage implements IStorage {
   async getSymbolSet(id: string): Promise<SymbolSet | undefined> {
     const [set] = await db.select().from(symbolSets).where(eq(symbolSets.id, id));
     return set;
+  }
+
+  async getUserSymbolSets(userId: string): Promise<SymbolSet[]> {
+    return db.select().from(symbolSets)
+      .where(and(eq(symbolSets.createdBy, userId), eq(symbolSets.isDefault, false)))
+      .orderBy(desc(symbolSets.createdAt));
   }
 
   async createSymbolSet(data: InsertSymbolSet): Promise<SymbolSet> {

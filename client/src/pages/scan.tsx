@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { GlyphDisplay } from "@/components/glyph-display";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { ScanLine, ExternalLink, Loader2, X, Plus, ArrowRight } from "lucide-react";
+import { ScanLine, ExternalLink, Loader2, X, Plus, ArrowRight, Upload, Image as ImageIcon } from "lucide-react";
 import type { GlyphRecord } from "@shared/schema";
 
 export default function ScanPage() {
@@ -17,6 +17,65 @@ export default function ScanPage() {
   const [glyphInput, setGlyphInput] = useState<string[]>([]);
   const [currentGlyph, setCurrentGlyph] = useState("");
   const [result, setResult] = useState<GlyphRecord | null>(null);
+  const [droppedImage, setDroppedImage] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const dropZoneRef = useRef<HTMLDivElement>(null);
+
+  const handleImageFile = (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      toast({
+        title: "Invalid File",
+        description: "Please drop an image file",
+        variant: "destructive",
+      });
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      setDroppedImage(e.target?.result as string);
+      toast({
+        title: "Image Loaded",
+        description: "Enter the glyphs you see in the image below",
+      });
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files[0];
+    if (file) handleImageFile(file);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  useEffect(() => {
+    const handlePaste = (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          if (file) handleImageFile(file);
+          break;
+        }
+      }
+    };
+    document.addEventListener("paste", handlePaste);
+    return () => document.removeEventListener("paste", handlePaste);
+  }, []);
+
+  const clearImage = () => setDroppedImage(null);
 
   const decodeMutation = useMutation({
     mutationFn: async (glyphs: string[]) => {
@@ -103,6 +162,54 @@ export default function ScanPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
+              <div
+                ref={dropZoneRef}
+                onDrop={handleDrop}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                className={`relative border-2 border-dashed rounded-lg p-4 transition-colors ${
+                  isDragging 
+                    ? "border-primary bg-primary/5" 
+                    : droppedImage 
+                      ? "border-muted-foreground/30" 
+                      : "border-muted-foreground/20 hover:border-muted-foreground/40"
+                }`}
+                data-testid="drop-zone"
+              >
+                {droppedImage ? (
+                  <div className="relative">
+                    <img
+                      src={droppedImage}
+                      alt="Uploaded glyph reference"
+                      className="max-h-40 mx-auto rounded object-contain"
+                      data-testid="image-preview"
+                    />
+                    <Button
+                      onClick={clearImage}
+                      variant="secondary"
+                      size="icon"
+                      className="absolute top-0 right-0 h-6 w-6"
+                      data-testid="button-clear-image"
+                    >
+                      <X className="w-3 h-3" />
+                    </Button>
+                    <p className="text-xs text-muted-foreground text-center mt-2">
+                      Enter the glyphs you see above
+                    </p>
+                  </div>
+                ) : (
+                  <div className="text-center py-4">
+                    <Upload className="w-8 h-8 mx-auto text-muted-foreground/50 mb-2" />
+                    <p className="text-sm text-muted-foreground">
+                      Drag & drop an image here or paste from clipboard
+                    </p>
+                    <p className="text-xs text-muted-foreground/70 mt-1">
+                      (Ctrl/Cmd + V to paste)
+                    </p>
+                  </div>
+                )}
+              </div>
+
               <div className="space-y-2">
                 <Label>Add Glyph</Label>
                 <div className="flex gap-2">

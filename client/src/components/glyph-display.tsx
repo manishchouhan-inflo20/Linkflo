@@ -1,11 +1,13 @@
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { getSymbolName } from "@/lib/symbol-names";
 
 interface GlyphDisplayProps {
   glyphs: string[];
   script?: string;
   size?: "sm" | "md" | "lg" | "xl";
   animated?: boolean;
+  showNames?: boolean;
   className?: string;
 }
 
@@ -29,17 +31,17 @@ const scriptDirections: Record<string, "ltr" | "rtl"> = {
 };
 
 const sizeClasses = {
-  sm: "text-sm gap-1",
-  md: "text-base gap-2",
-  lg: "text-xl gap-2",
-  xl: "text-2xl gap-3",
+  sm: "text-sm gap-2",
+  md: "text-lg gap-3",
+  lg: "text-2xl gap-4",
+  xl: "text-3xl gap-5",
 };
 
 const glyphSizeClasses = {
-  sm: "min-w-8 h-8 px-2",
-  md: "min-w-12 h-12 px-3",
-  lg: "min-w-16 h-14 px-4",
-  xl: "min-w-24 h-20 px-5",
+  sm: "min-w-10 h-10 px-2 text-lg",
+  md: "min-w-14 h-14 px-3 text-2xl",
+  lg: "min-w-20 h-20 px-4 text-4xl",
+  xl: "min-w-24 h-24 px-5 text-5xl",
 };
 
 export function GlyphDisplay({
@@ -47,6 +49,7 @@ export function GlyphDisplay({
   script = "latin",
   size = "md",
   animated = true,
+  showNames = false,
   className,
 }: GlyphDisplayProps) {
   const direction = scriptDirections[script] || "ltr";
@@ -80,7 +83,7 @@ export function GlyphDisplay({
     return (
       <div
         className={cn(
-          "flex flex-wrap items-center justify-center",
+          "flex flex-wrap items-start justify-center",
           sizeClasses[size],
           fontClass,
           className
@@ -89,15 +92,21 @@ export function GlyphDisplay({
         data-testid="glyph-display"
       >
         {glyphs.map((glyph, index) => (
-          <div
-            key={index}
-            className={cn(
-              "flex items-center justify-center rounded-lg bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20",
-              glyphSizeClasses[size]
+          <div key={index} className="flex flex-col items-center gap-1">
+            <div
+              className={cn(
+                "flex items-center justify-center rounded-lg bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20",
+                glyphSizeClasses[size]
+              )}
+              data-testid={`glyph-item-${index}`}
+            >
+              <span className="text-foreground">{glyph}</span>
+            </div>
+            {showNames && (
+              <span className="text-xs text-muted-foreground text-center max-w-20 leading-tight">
+                {getSymbolName(glyph)}
+              </span>
             )}
-            data-testid={`glyph-item-${index}`}
-          >
-            <span className="text-foreground">{glyph}</span>
           </div>
         ))}
       </div>
@@ -107,7 +116,7 @@ export function GlyphDisplay({
   return (
     <motion.div
       className={cn(
-        "flex flex-wrap items-center justify-center",
+        "flex flex-wrap items-start justify-center",
         sizeClasses[size],
         fontClass,
         className
@@ -122,15 +131,27 @@ export function GlyphDisplay({
         <motion.div
           key={index}
           variants={item}
-          className={cn(
-            "flex items-center justify-center rounded-lg bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20 shadow-sm",
-            glyphSizeClasses[size]
-          )}
-          whileHover={{ scale: 1.1, rotate: 5 }}
-          whileTap={{ scale: 0.95 }}
-          data-testid={`glyph-item-${index}`}
+          className="flex flex-col items-center gap-1"
         >
-          <span className="text-foreground">{glyph}</span>
+          <div
+            className={cn(
+              "flex items-center justify-center rounded-lg bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20 shadow-sm",
+              glyphSizeClasses[size]
+            )}
+            data-testid={`glyph-item-${index}`}
+          >
+            <span className="text-foreground">{glyph}</span>
+          </div>
+          {showNames && (
+            <motion.span 
+              className="text-xs text-muted-foreground text-center max-w-20 leading-tight"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.2 }}
+            >
+              {getSymbolName(glyph)}
+            </motion.span>
+          )}
         </motion.div>
       ))}
     </motion.div>

@@ -29,7 +29,6 @@ import {
   Trash2
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { getSymbolName } from "@/lib/symbol-names";
 import type { GlyphRecord } from "@shared/schema";
 
 export default function MyGlyphsPage() {
@@ -252,16 +251,7 @@ export default function MyGlyphsPage() {
                 </DialogHeader>
 
                 <div className="space-y-4 py-4">
-                  <div className="flex justify-center">
-                    <GlyphDisplay
-                      glyphs={selectedGlyph.glyphSequence}
-                      script={selectedGlyph.script}
-                      size="lg"
-                      animated={false}
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-center gap-2">
+                  <div className="flex items-center justify-center gap-2 mb-2">
                     <Checkbox
                       id="popup-show-names"
                       checked={showDescriptions}
@@ -276,26 +266,15 @@ export default function MyGlyphsPage() {
                     </label>
                   </div>
 
-                  {showDescriptions && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: "auto" }}
-                      className="bg-muted/30 rounded-lg p-4 max-h-48 overflow-y-auto"
-                      data-testid="popup-names-panel"
-                    >
-                      <div className="flex flex-wrap justify-center gap-4">
-                        {selectedGlyph.glyphSequence.map((glyph, index) => (
-                          <div
-                            key={index}
-                            className="flex flex-col items-center gap-1"
-                          >
-                            <span className="text-2xl font-medium">{glyph}</span>
-                            <span className="text-xs text-muted-foreground text-center max-w-20">{getSymbolName(glyph)}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </motion.div>
-                  )}
+                  <div className="flex justify-center">
+                    <GlyphDisplay
+                      glyphs={selectedGlyph.glyphSequence}
+                      script={selectedGlyph.script}
+                      size="lg"
+                      animated={false}
+                      showNames={showDescriptions}
+                    />
+                  </div>
 
                   <div className="flex items-center justify-between text-sm text-muted-foreground">
                     <div className="flex items-center gap-1">

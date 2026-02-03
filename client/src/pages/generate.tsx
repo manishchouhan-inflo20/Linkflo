@@ -16,7 +16,6 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Copy, Check, Loader2, Link2, Sparkles, RefreshCw, CheckCircle2, AlertCircle } from "lucide-react";
-import { getSymbolName } from "@/lib/symbol-names";
 import type { SymbolSet, GlyphRecord } from "@shared/schema";
 
 const formSchema = z.object({
@@ -272,13 +271,7 @@ export default function GeneratePage() {
                     exit={{ opacity: 0, scale: 0.9 }}
                     className="w-full text-center space-y-6"
                   >
-                    <GlyphDisplay
-                      glyphs={result.glyphSequence}
-                      script={result.script}
-                      size="lg"
-                    />
-
-                    <div className="flex items-center justify-center gap-2">
+                    <div className="flex items-center justify-center gap-2 mb-2">
                       <Checkbox
                         id="show-names"
                         checked={showDescriptions}
@@ -293,28 +286,12 @@ export default function GeneratePage() {
                       </label>
                     </div>
 
-                    {showDescriptions && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        exit={{ opacity: 0, height: 0 }}
-                        className="bg-muted/30 rounded-lg p-4"
-                        data-testid="names-panel"
-                      >
-                        <div className="flex flex-wrap justify-center gap-4">
-                          {result.glyphSequence.map((glyph, index) => (
-                            <div
-                              key={index}
-                              className="flex flex-col items-center gap-1"
-                              data-testid={`symbol-name-${index}`}
-                            >
-                              <span className="text-2xl font-medium">{glyph}</span>
-                              <span className="text-xs text-muted-foreground text-center max-w-20">{getSymbolName(glyph)}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </motion.div>
-                    )}
+                    <GlyphDisplay
+                      glyphs={result.glyphSequence}
+                      script={result.script}
+                      size="lg"
+                      showNames={showDescriptions}
+                    />
                     
                     <div className="space-y-2">
                       <Label className="text-sm text-muted-foreground">Short URL</Label>

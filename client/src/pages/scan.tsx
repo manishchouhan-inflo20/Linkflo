@@ -119,11 +119,15 @@ export default function ScanPage() {
     }
   };
 
+  const minGlyphs = droppedImage ? 1 : 3;
+
   const handleDecode = () => {
-    if (glyphInput.length < 3) {
+    if (glyphInput.length < minGlyphs) {
       toast({
         title: "Not Enough Glyphs",
-        description: "Please enter at least 3 glyphs to decode",
+        description: droppedImage 
+          ? "Please enter at least 1 glyph to decode" 
+          : "Please enter at least 3 glyphs to decode",
         variant: "destructive",
       });
       return;
@@ -194,7 +198,7 @@ export default function ScanPage() {
                       <X className="w-3 h-3" />
                     </Button>
                     <p className="text-xs text-muted-foreground text-center mt-2">
-                      Enter the glyphs you see above
+                      Enter the glyphs you see above (minimum 1 to decode)
                     </p>
                   </div>
                 ) : (
@@ -273,7 +277,7 @@ export default function ScanPage() {
                 <Button
                   onClick={handleDecode}
                   className="flex-1 gap-2"
-                  disabled={glyphInput.length < 3 || decodeMutation.isPending}
+                  disabled={glyphInput.length < minGlyphs || decodeMutation.isPending}
                   data-testid="button-decode"
                 >
                   {decodeMutation.isPending ? (

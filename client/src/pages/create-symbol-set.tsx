@@ -16,7 +16,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
-import { Loader2, Plus, X, Palette, Sparkles, Pencil, AlertTriangle, Hash, Calendar } from "lucide-react";
+import { Loader2, Plus, X, Palette, Sparkles, Pencil, AlertTriangle, Hash, Calendar, ChevronDown } from "lucide-react";
 import type { SymbolSet } from "@shared/schema";
 
 const formSchema = z.object({
@@ -50,6 +50,19 @@ export default function CreateSymbolSetPage() {
   const { user, isLoading: authLoading } = useAuth();
   const [parsedSymbols, setParsedSymbols] = useState<string[]>([]);
   const [isEditingCodeword, setIsEditingCodeword] = useState(false);
+  const [expandedSets, setExpandedSets] = useState<Set<string>>(new Set());
+
+  const toggleSetExpanded = (id: string) => {
+    setExpandedSets(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
 
   const { data: mySets = [], isLoading: setsLoading } = useQuery<SymbolSet[]>({
     queryKey: ["/api/my-symbol-sets"],
@@ -289,47 +302,67 @@ export default function CreateSymbolSetPage() {
                       <Palette className="w-4 h-4" />
                       My Symbol Sets ({mySets.length})
                     </h3>
-                    <div className="grid gap-3">
-                      {mySets.map((set) => (
-                        <div
-                          key={set.id}
-                          className="p-3 bg-muted/30 rounded-lg space-y-2"
-                          data-testid={`my-set-${set.id}`}
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0 flex-1">
-                              <h4 className="font-medium truncate">{set.name}</h4>
-                              {set.description && (
-                                <p className="text-sm text-muted-foreground truncate">{set.description}</p>
-                              )}
-                            </div>
-                            <Badge variant="secondary">{set.script}</Badge>
-                          </div>
-                          <div className="flex items-center justify-between text-sm text-muted-foreground">
-                            <span>{set.symbolCount} symbols</span>
-                            <div className="flex items-center gap-1">
-                              <Calendar className="w-3 h-3" />
-                              <span>
-                                {set.createdAt
-                                  ? new Date(set.createdAt).toLocaleDateString()
-                                  : "Unknown"}
-                              </span>
-                            </div>
-                          </div>
-                          <div className="flex flex-wrap gap-1">
-                            {set.symbols.slice(0, 8).map((sym, i) => (
-                              <Badge key={i} variant="outline" className="text-xs">
-                                {sym}
-                              </Badge>
-                            ))}
-                            {set.symbols.length > 8 && (
-                              <Badge variant="outline" className="text-xs">
-                                +{set.symbols.length - 8}
-                              </Badge>
+                    <div className="grid gap-2">
+                      {mySets.map((set) => {
+                        const isExpanded = expandedSets.has(set.id);
+                        return (
+                          <div
+                            key={set.id}
+                            className="rounded-lg border bg-card overflow-hidden"
+                            data-testid={`my-set-${set.id}`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => toggleSetExpanded(set.id)}
+                              className="w-full p-3 flex items-center justify-between gap-2 hover-elevate text-left"
+                              data-testid={`button-expand-${set.id}`}
+                            >
+                              <div className="flex items-center gap-3 min-w-0 flex-1">
+                                <div className="min-w-0 flex-1">
+                                  <h4 className="font-medium truncate">{set.name}</h4>
+                                  <p className="text-sm text-muted-foreground">
+                                    {set.symbolCount} symbols
+                                  </p>
+                                </div>
+                                <Badge variant="secondary">{set.script}</Badge>
+                              </div>
+                              <ChevronDown 
+                                className={`w-4 h-4 text-muted-foreground transition-transform ${isExpanded ? 'rotate-180' : ''}`} 
+                              />
+                            </button>
+                            {isExpanded && (
+                              <motion.div
+                                initial={{ height: 0, opacity: 0 }}
+                                animate={{ height: "auto", opacity: 1 }}
+                                exit={{ height: 0, opacity: 0 }}
+                                transition={{ duration: 0.2 }}
+                                className="border-t"
+                              >
+                                <div className="p-3 space-y-3">
+                                  {set.description && (
+                                    <p className="text-sm text-muted-foreground">{set.description}</p>
+                                  )}
+                                  <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                                    <Calendar className="w-3 h-3" />
+                                    <span>
+                                      Created {set.createdAt
+                                        ? new Date(set.createdAt).toLocaleDateString()
+                                        : "Unknown"}
+                                    </span>
+                                  </div>
+                                  <div className="flex flex-wrap gap-1">
+                                    {set.symbols.map((sym, i) => (
+                                      <Badge key={i} variant="outline" className="text-xs">
+                                        {sym}
+                                      </Badge>
+                                    ))}
+                                  </div>
+                                </div>
+                              </motion.div>
                             )}
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}

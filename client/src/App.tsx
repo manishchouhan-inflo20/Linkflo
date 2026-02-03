@@ -9,6 +9,7 @@ import LandingPage from "@/pages/landing";
 import GeneratePage from "@/pages/generate";
 import ScanPage from "@/pages/scan";
 import MyGlyphsPage from "@/pages/my-glyphs";
+import CreateSymbolSetPage from "@/pages/create-symbol-set";
 import RedirectPage from "@/pages/redirect";
 import NotFound from "@/pages/not-found";
 
@@ -19,6 +20,7 @@ function Router() {
       <Route path="/generate" component={GeneratePage} />
       <Route path="/scan" component={ScanPage} />
       <Route path="/my-glyphs" component={MyGlyphsPage} />
+      <Route path="/create-symbol-set" component={CreateSymbolSetPage} />
       <Route path="/r/:shortCode" component={RedirectPage} />
       <Route component={NotFound} />
     </Switch>

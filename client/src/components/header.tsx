@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { LogOut, User, Sparkles, QrCode, ScanLine, LayoutGrid } from "lucide-react";
+import { LogOut, User, Sparkles, QrCode, ScanLine, LayoutGrid, Palette } from "lucide-react";
 
 export function Header() {
   const { user, isAuthenticated, logout, isLoading } = useAuth();
@@ -21,6 +21,7 @@ export function Header() {
     { href: "/generate", label: "Generate", icon: QrCode },
     { href: "/scan", label: "Scan", icon: ScanLine },
     { href: "/my-glyphs", label: "My Glyphs", icon: LayoutGrid },
+    { href: "/create-symbol-set", label: "Create Set", icon: Palette },
   ];
 
   return (

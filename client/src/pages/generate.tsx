@@ -279,16 +279,16 @@ export default function GeneratePage() {
 
                     <div className="flex items-center justify-center gap-2">
                       <Checkbox
-                        id="show-descriptions"
+                        id="show-names"
                         checked={showDescriptions}
                         onCheckedChange={(checked) => setShowDescriptions(checked === true)}
-                        data-testid="checkbox-show-descriptions"
+                        data-testid="checkbox-show-names"
                       />
                       <label
-                        htmlFor="show-descriptions"
+                        htmlFor="show-names"
                         className="text-sm cursor-pointer select-none"
                       >
-                        Show descriptions
+                        Show Names
                       </label>
                     </div>
 
@@ -297,21 +297,18 @@ export default function GeneratePage() {
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: "auto" }}
                         exit={{ opacity: 0, height: 0 }}
-                        className="text-left bg-muted/30 rounded-lg p-4 space-y-2"
-                        data-testid="descriptions-panel"
+                        className="bg-muted/30 rounded-lg p-4"
+                        data-testid="names-panel"
                       >
-                        <p className="text-xs text-muted-foreground mb-3">
-                          Glyph sequence ({result.glyphSequence.length} symbols from {result.script}):
-                        </p>
-                        <div className="grid gap-1">
+                        <div className="flex flex-wrap justify-center gap-4">
                           {result.glyphSequence.map((glyph, index) => (
                             <div
                               key={index}
-                              className="flex items-center gap-3 text-sm"
-                              data-testid={`description-${index}`}
+                              className="flex flex-col items-center gap-1"
+                              data-testid={`symbol-name-${index}`}
                             >
-                              <span className="text-muted-foreground w-6 text-right">{index + 1}.</span>
-                              <span className="font-medium text-lg">{glyph}</span>
+                              <span className="text-2xl font-medium">{glyph}</span>
+                              <span className="text-xs text-muted-foreground">{glyph}</span>
                             </div>
                           ))}
                         </div>

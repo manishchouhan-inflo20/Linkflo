@@ -229,16 +229,16 @@ export default function MyGlyphsPage() {
 
                   <div className="flex items-center justify-center gap-2">
                     <Checkbox
-                      id="popup-show-descriptions"
+                      id="popup-show-names"
                       checked={showDescriptions}
                       onCheckedChange={(checked) => setShowDescriptions(checked === true)}
-                      data-testid="checkbox-popup-descriptions"
+                      data-testid="checkbox-popup-names"
                     />
                     <label
-                      htmlFor="popup-show-descriptions"
+                      htmlFor="popup-show-names"
                       className="text-sm cursor-pointer select-none"
                     >
-                      Show descriptions
+                      Show Names
                     </label>
                   </div>
 
@@ -247,19 +247,16 @@ export default function MyGlyphsPage() {
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: "auto" }}
                       className="bg-muted/30 rounded-lg p-4 max-h-48 overflow-y-auto"
-                      data-testid="popup-descriptions-panel"
+                      data-testid="popup-names-panel"
                     >
-                      <p className="text-xs text-muted-foreground mb-3">
-                        Glyph sequence ({selectedGlyph.glyphSequence.length} symbols):
-                      </p>
-                      <div className="grid gap-1">
+                      <div className="flex flex-wrap justify-center gap-4">
                         {selectedGlyph.glyphSequence.map((glyph, index) => (
                           <div
                             key={index}
-                            className="flex items-center gap-3 text-sm"
+                            className="flex flex-col items-center gap-1"
                           >
-                            <span className="text-muted-foreground w-6 text-right">{index + 1}.</span>
-                            <span className="font-medium text-lg">{glyph}</span>
+                            <span className="text-2xl font-medium">{glyph}</span>
+                            <span className="text-xs text-muted-foreground">{glyph}</span>
                           </div>
                         ))}
                       </div>

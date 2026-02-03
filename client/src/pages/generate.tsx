@@ -123,6 +123,14 @@ export default function GeneratePage() {
                       const urlError = form.formState.errors.url;
                       const isValid = urlValue && !urlError;
                       
+                      const formatUrl = (value: string) => {
+                        const trimmed = value.trim();
+                        if (trimmed && !trimmed.match(/^https?:\/\//i)) {
+                          return `https://${trimmed}`;
+                        }
+                        return trimmed;
+                      };
+                      
                       return (
                         <FormItem>
                           <FormLabel>URL</FormLabel>
@@ -131,6 +139,13 @@ export default function GeneratePage() {
                               <Input
                                 placeholder="https://example.com"
                                 {...field}
+                                onBlur={(e) => {
+                                  const formatted = formatUrl(e.target.value);
+                                  if (formatted !== e.target.value) {
+                                    field.onChange(formatted);
+                                  }
+                                  field.onBlur();
+                                }}
                                 data-testid="input-url"
                                 className={isValid ? "pr-10 border-green-500" : urlError ? "pr-10 border-destructive" : ""}
                               />

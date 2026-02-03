@@ -1,9 +1,18 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { GlyphDisplay } from "@/components/glyph-display";
 import { useAuth } from "@/hooks/use-auth";
 import { 
@@ -14,17 +23,36 @@ import {
   Calendar, 
   Loader2,
   LogIn,
-  Palette
+  Copy,
+  Check
 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 import type { GlyphRecord } from "@shared/schema";
 
 export default function MyGlyphsPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+  const { toast } = useToast();
+  const [selectedGlyph, setSelectedGlyph] = useState<GlyphRecord | null>(null);
+  const [showDescriptions, setShowDescriptions] = useState(true);
+  const [copied, setCopied] = useState(false);
 
   const { data: glyphs = [], isLoading } = useQuery<GlyphRecord[]>({
     queryKey: ["/api/my-glyphs"],
     enabled: isAuthenticated,
   });
+
+  const handleCopy = async (shortCode: string) => {
+    const shareUrl = `${window.location.origin}/r/${shortCode}`;
+    await navigator.clipboard.writeText(shareUrl);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+    toast({
+      title: "Copied!",
+      description: "Short URL copied to clipboard",
+    });
+  };
+
+  const MAX_PREVIEW_GLYPHS = 4;
 
   if (authLoading) {
     return (
@@ -107,76 +135,188 @@ export default function MyGlyphsPage() {
           </Card>
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {glyphs.map((glyph, index) => (
-              <motion.div
-                key={glyph.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: index * 0.1 }}
-              >
-                <Card className="h-full hover-elevate" data-testid={`card-glyph-${glyph.id}`}>
-                  <CardHeader className="pb-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <CardTitle className="text-base truncate">
-                          {glyph.shortCode}
-                        </CardTitle>
-                        <CardDescription className="truncate">
-                          {glyph.originalUrl}
-                        </CardDescription>
+            {glyphs.map((glyph, index) => {
+              const extraGlyphs = glyph.glyphSequence.length - MAX_PREVIEW_GLYPHS;
+              return (
+                <motion.div
+                  key={glyph.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.4, delay: index * 0.1 }}
+                >
+                  <Card 
+                    className="h-full hover-elevate cursor-pointer" 
+                    onClick={() => setSelectedGlyph(glyph)}
+                    data-testid={`card-glyph-${glyph.id}`}
+                  >
+                    <CardHeader className="pb-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <CardTitle className="text-base truncate">
+                            {glyph.shortCode}
+                          </CardTitle>
+                          <CardDescription className="truncate">
+                            {glyph.originalUrl}
+                          </CardDescription>
+                        </div>
+                        <Badge variant="secondary">{glyph.script}</Badge>
                       </div>
-                      <Badge variant="secondary">{glyph.script}</Badge>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="py-4 flex justify-center">
-                      <GlyphDisplay
-                        glyphs={glyph.glyphSequence.slice(0, 4)}
-                        script={glyph.script}
-                        size="md"
-                        animated={false}
-                      />
-                    </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="py-4 flex flex-col items-center gap-2">
+                        <GlyphDisplay
+                          glyphs={glyph.glyphSequence.slice(0, MAX_PREVIEW_GLYPHS)}
+                          script={glyph.script}
+                          size="md"
+                          animated={false}
+                        />
+                        {extraGlyphs > 0 && (
+                          <Badge variant="outline" className="text-xs">
+                            +{extraGlyphs} more
+                          </Badge>
+                        )}
+                      </div>
 
-                    <div className="flex items-center justify-between text-sm text-muted-foreground">
-                      <div className="flex items-center gap-1">
-                        <Eye className="w-4 h-4" />
-                        <span>{glyph.accessCount || 0} views</span>
+                      <div className="flex items-center justify-between text-sm text-muted-foreground">
+                        <div className="flex items-center gap-1">
+                          <Eye className="w-4 h-4" />
+                          <span>{glyph.accessCount || 0} views</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Calendar className="w-4 h-4" />
+                          <span>
+                            {glyph.createdAt
+                              ? new Date(glyph.createdAt).toLocaleDateString()
+                              : "Unknown"}
+                          </span>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1">
-                        <Calendar className="w-4 h-4" />
-                        <span>
-                          {glyph.createdAt
-                            ? new Date(glyph.createdAt).toLocaleDateString()
-                            : "Unknown"}
-                        </span>
-                      </div>
-                    </div>
 
-                    <div className="flex gap-2">
-                      <Button
-                        asChild
-                        variant="outline"
-                        size="sm"
-                        className="flex-1"
-                        data-testid={`button-visit-${glyph.id}`}
-                      >
-                        <a
-                          href={glyph.originalUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          <ExternalLink className="w-4 h-4 mr-1" />
-                          Visit
-                        </a>
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            ))}
+                      <div className="text-xs text-center text-muted-foreground">
+                        Click to view details
+                      </div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              );
+            })}
           </div>
         )}
+
+        <Dialog open={!!selectedGlyph} onOpenChange={(open) => !open && setSelectedGlyph(null)}>
+          <DialogContent className="max-w-lg">
+            {selectedGlyph && (
+              <>
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-2">
+                    {selectedGlyph.shortCode}
+                    <Badge variant="secondary">{selectedGlyph.script}</Badge>
+                  </DialogTitle>
+                  <DialogDescription className="break-all">
+                    {selectedGlyph.originalUrl}
+                  </DialogDescription>
+                </DialogHeader>
+
+                <div className="space-y-4 py-4">
+                  <div className="flex justify-center">
+                    <GlyphDisplay
+                      glyphs={selectedGlyph.glyphSequence}
+                      script={selectedGlyph.script}
+                      size="lg"
+                      animated={false}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-center gap-2">
+                    <Checkbox
+                      id="popup-show-descriptions"
+                      checked={showDescriptions}
+                      onCheckedChange={(checked) => setShowDescriptions(checked === true)}
+                      data-testid="checkbox-popup-descriptions"
+                    />
+                    <label
+                      htmlFor="popup-show-descriptions"
+                      className="text-sm cursor-pointer select-none"
+                    >
+                      Show descriptions
+                    </label>
+                  </div>
+
+                  {showDescriptions && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      className="bg-muted/30 rounded-lg p-4 max-h-48 overflow-y-auto"
+                      data-testid="popup-descriptions-panel"
+                    >
+                      <p className="text-xs text-muted-foreground mb-3">
+                        Glyph sequence ({selectedGlyph.glyphSequence.length} symbols):
+                      </p>
+                      <div className="grid gap-1">
+                        {selectedGlyph.glyphSequence.map((glyph, index) => (
+                          <div
+                            key={index}
+                            className="flex items-center gap-3 text-sm"
+                          >
+                            <span className="text-muted-foreground w-6 text-right">{index + 1}.</span>
+                            <span className="font-medium text-lg">{glyph}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </motion.div>
+                  )}
+
+                  <div className="flex items-center justify-between text-sm text-muted-foreground">
+                    <div className="flex items-center gap-1">
+                      <Eye className="w-4 h-4" />
+                      <span>{selectedGlyph.accessCount || 0} views</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Calendar className="w-4 h-4" />
+                      <span>
+                        {selectedGlyph.createdAt
+                          ? new Date(selectedGlyph.createdAt).toLocaleDateString()
+                          : "Unknown"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="flex-1 gap-2"
+                      onClick={() => handleCopy(selectedGlyph.shortCode)}
+                      data-testid="button-popup-copy"
+                    >
+                      {copied ? (
+                        <Check className="w-4 h-4 text-green-500" />
+                      ) : (
+                        <Copy className="w-4 h-4" />
+                      )}
+                      Copy Link
+                    </Button>
+                    <Button
+                      asChild
+                      size="sm"
+                      className="flex-1 gap-2"
+                      data-testid="button-popup-visit"
+                    >
+                      <a
+                        href={selectedGlyph.originalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                        Visit URL
+                      </a>
+                    </Button>
+                  </div>
+                </div>
+              </>
+            )}
+          </DialogContent>
+        </Dialog>
       </motion.div>
     </div>
   );

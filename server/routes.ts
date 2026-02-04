@@ -85,6 +85,80 @@ export async function registerRoutes(
     }
   });
 
+  // Check affected glyphs before deleting symbol set
+  app.get("/api/symbol-sets/:id/affected-glyphs", isAuthenticated, async (req: any, res) => {
+    try {
+      const glyphs = await storage.getGlyphsBySymbolSet(req.params.id);
+      res.json({ count: glyphs.length, glyphs });
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
+  // Delete symbol set with action for affected glyphs
+  app.delete("/api/symbol-sets/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { id } = req.params;
+      const { action, replaceWithId } = req.query;
+      
+      // Check if this symbol set exists and belongs to user
+      const symbolSet = await storage.getSymbolSet(id);
+      if (!symbolSet) {
+        return res.status(404).json({ message: "Symbol set not found" });
+      }
+      if (symbolSet.isDefault) {
+        return res.status(403).json({ message: "Cannot delete default symbol sets" });
+      }
+      if (symbolSet.createdBy !== userId) {
+        return res.status(403).json({ message: "Not authorized to delete this symbol set" });
+      }
+      
+      // Get affected glyphs
+      const affectedGlyphs = await storage.getGlyphsBySymbolSet(id);
+      let affectedCount = affectedGlyphs.length;
+      
+      // Handle affected glyphs based on action
+      if (affectedCount > 0) {
+        switch (action) {
+          case 'delete':
+            await storage.deleteGlyphsBySymbolSet(id);
+            break;
+          case 'deactivate':
+            await storage.deactivateGlyphsBySymbolSet(id);
+            break;
+          case 'replace':
+            if (!replaceWithId) {
+              return res.status(400).json({ message: "Replacement symbol set ID required" });
+            }
+            const replacementSet = await storage.getSymbolSet(replaceWithId as string);
+            if (!replacementSet) {
+              return res.status(400).json({ message: "Replacement symbol set not found" });
+            }
+            await storage.replaceGlyphsSymbolSet(id, replaceWithId as string);
+            break;
+          default:
+            // If no action specified but there are affected glyphs, return warning
+            return res.status(409).json({ 
+              message: "Symbol set has affected glyphs",
+              affectedCount,
+              options: ['delete', 'deactivate', 'replace']
+            });
+        }
+      }
+      
+      // Now delete the symbol set
+      const deleted = await storage.deleteSymbolSet(id, userId);
+      if (!deleted) {
+        return res.status(404).json({ message: "Symbol set not found or not authorized" });
+      }
+      
+      res.json({ success: true, affectedGlyphs: affectedCount });
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
   // ===== Inflotypes API =====
   
   // Get all public inflotypes

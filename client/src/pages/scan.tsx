@@ -9,7 +9,9 @@ import { Badge } from "@/components/ui/badge";
 import { GlyphDisplay } from "@/components/glyph-display";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { ScanLine, ExternalLink, Loader2, X, Plus, ArrowRight, Upload, Image as ImageIcon, ChevronDown, ChevronUp } from "lucide-react";
+import { ScanLine, ExternalLink, Loader2, X, Plus, ArrowRight, Upload, Camera, ChevronDown, ChevronUp, Maximize2 } from "lucide-react";
+import { CameraCapture } from "@/components/camera-capture";
+import { Link } from "wouter";
 import { Checkbox } from "@/components/ui/checkbox";
 import { getSymbolName } from "@/lib/symbol-names";
 import type { GlyphRecord } from "@shared/schema";
@@ -32,7 +34,9 @@ export default function ScanPage() {
   const [showSymbolPicker, setShowSymbolPicker] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string>("Emoji");
   const [showPickerNames, setShowPickerNames] = useState(false);
+  const [showCamera, setShowCamera] = useState(false);
   const dropZoneRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleImageFile = (file: File) => {
     if (!file.type.startsWith("image/")) {
@@ -52,6 +56,14 @@ export default function ScanPage() {
       });
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleCameraCapture = (imageData: string) => {
+    setDroppedImage(imageData);
+    toast({
+      title: "Photo Captured",
+      description: "Enter the glyphs you see in the image",
+    });
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -155,10 +167,33 @@ export default function ScanPage() {
   const handleReset = () => {
     setGlyphInput([]);
     setResult(null);
+    setDroppedImage(null);
+    setCurrentGlyph("");
   };
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-4xl">
+      <AnimatePresence>
+        {showCamera && (
+          <CameraCapture
+            onCapture={handleCameraCapture}
+            onClose={() => setShowCamera(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) handleImageFile(file);
+        }}
+        data-testid="input-file-upload"
+      />
+
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -169,6 +204,12 @@ export default function ScanPage() {
           <p className="text-muted-foreground">
             Enter a glyph sequence to decode and retrieve the original URL
           </p>
+          <Link href="/scan-fullscreen">
+            <Button variant="ghost" size="sm" className="mt-2 gap-2" data-testid="button-fullscreen-mode">
+              <Maximize2 className="w-4 h-4" />
+              Fullscreen Mode
+            </Button>
+          </Link>
         </div>
 
         <div className="grid md:grid-cols-2 gap-6">
@@ -219,13 +260,30 @@ export default function ScanPage() {
                     </p>
                   </div>
                 ) : (
-                  <div className="text-center py-4">
-                    <Upload className="w-8 h-8 mx-auto text-muted-foreground/50 mb-2" />
-                    <p className="text-sm text-muted-foreground">
-                      Drag & drop an image here or paste from clipboard
-                    </p>
-                    <p className="text-xs text-muted-foreground/70 mt-1">
-                      (Ctrl/Cmd + V to paste)
+                  <div className="text-center py-4 space-y-3">
+                    <div className="flex justify-center gap-2">
+                      <Button
+                        onClick={() => setShowCamera(true)}
+                        size="sm"
+                        className="gap-2"
+                        data-testid="button-open-camera"
+                      >
+                        <Camera className="w-4 h-4" />
+                        Camera
+                      </Button>
+                      <Button
+                        onClick={() => fileInputRef.current?.click()}
+                        variant="outline"
+                        size="sm"
+                        className="gap-2"
+                        data-testid="button-upload"
+                      >
+                        <Upload className="w-4 h-4" />
+                        Upload
+                      </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      or drag & drop / paste (Ctrl+V)
                     </p>
                   </div>
                 )}

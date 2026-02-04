@@ -27,6 +27,7 @@ export default function ScannerPage() {
   const { toast } = useToast();
   const [glyphInput, setGlyphInput] = useState<string[]>([]);
   const [currentGlyph, setCurrentGlyph] = useState("");
+  const [codeword, setCodeword] = useState("");
   const [result, setResult] = useState<GlyphRecord | null>(null);
   const [droppedImage, setDroppedImage] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -103,7 +104,10 @@ export default function ScannerPage() {
 
   const decodeMutation = useMutation({
     mutationFn: async (glyphs: string[]) => {
-      const response = await apiRequest("POST", "/api/decode", { glyphs });
+      const response = await apiRequest("POST", "/api/decode", { 
+        glyphs,
+        codeword: codeword.trim() || undefined,
+      });
       if (!response.ok) {
         throw new Error("No matching URL found");
       }
@@ -168,6 +172,7 @@ export default function ScannerPage() {
     setResult(null);
     setDroppedImage(null);
     setCurrentGlyph("");
+    setCodeword("");
   };
 
   return (
@@ -288,6 +293,17 @@ export default function ScannerPage() {
             </div>
 
             <div className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-sm text-muted-foreground">Codeword (Optional)</Label>
+                <Input
+                  value={codeword}
+                  onChange={(e) => setCodeword(e.target.value)}
+                  placeholder="Enter codeword for custom glyphs"
+                  className="h-12"
+                  data-testid="input-codeword-fullscreen"
+                />
+              </div>
+
               <div className="flex gap-3">
                 <Input
                   value={currentGlyph}

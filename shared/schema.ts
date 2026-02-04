@@ -68,6 +68,7 @@ export const glyphRecords = pgTable("glyph_records", {
   symbolSetId: varchar("symbol_set_id").references(() => symbolSets.id, { onDelete: "set null" }),
   inflotypeId: varchar("inflotype_id").references(() => inflotypes.id),
   script: varchar("script", { length: 50 }).notNull(),
+  codeword: varchar("codeword", { length: 50 }), // Optional codeword for custom glyphs
   createdBy: varchar("created_by").references(() => users.id),
   isVip: boolean("is_vip").default(false),
   isActive: boolean("is_active").default(true), // Can be deactivated when symbol set is deleted
@@ -215,11 +216,13 @@ export const encodeUrlSchema = z.object({
   inflotypeId: z.string().optional(),
   glyphCount: z.number().min(3).max(25).optional(),
   isVip: z.boolean().optional(),
+  codeword: z.string().max(50).optional(),
 });
 
 export const decodeGlyphSchema = z.object({
   glyphs: z.array(z.string()),
   script: z.string().optional(),
+  codeword: z.string().optional(),
 });
 
 export const encodeSecretSchema = z.object({

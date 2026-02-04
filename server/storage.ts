@@ -190,6 +190,7 @@ class DatabaseStorage implements IStorage {
       symbolSetId: symbolSet.id,
       inflotypeId: input.inflotypeId,
       script,
+      codeword: input.codeword,
       createdBy: input.createdBy,
       isVip: input.isVip || false,
     }).returning();
@@ -202,8 +203,17 @@ class DatabaseStorage implements IStorage {
 
   async decodeGlyphs(input: DecodeGlyphInput): Promise<GlyphRecord | null> {
     // Find matching glyph record
-    const allRecords = await db.select().from(glyphRecords);
-    const match = findGlyphMatch(input.glyphs, allRecords);
+    let records: GlyphRecord[];
+    
+    // If codeword provided, filter by it first
+    if (input.codeword) {
+      records = await db.select().from(glyphRecords)
+        .where(eq(glyphRecords.codeword, input.codeword));
+    } else {
+      records = await db.select().from(glyphRecords);
+    }
+    
+    const match = findGlyphMatch(input.glyphs, records);
     
     if (match) {
       const script = input.script || match.script;

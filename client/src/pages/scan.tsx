@@ -28,6 +28,7 @@ export default function ScanPage() {
   const { toast } = useToast();
   const [glyphInput, setGlyphInput] = useState<string[]>([]);
   const [currentGlyph, setCurrentGlyph] = useState("");
+  const [codeword, setCodeword] = useState("");
   const [result, setResult] = useState<GlyphRecord | null>(null);
   const [droppedImage, setDroppedImage] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -104,7 +105,10 @@ export default function ScanPage() {
 
   const decodeMutation = useMutation({
     mutationFn: async (glyphs: string[]) => {
-      const response = await apiRequest("POST", "/api/decode", { glyphs });
+      const response = await apiRequest("POST", "/api/decode", { 
+        glyphs,
+        codeword: codeword.trim() || undefined,
+      });
       if (!response.ok) {
         throw new Error("No matching URL found");
       }
@@ -169,6 +173,7 @@ export default function ScanPage() {
     setResult(null);
     setDroppedImage(null);
     setCurrentGlyph("");
+    setCodeword("");
   };
 
   return (
@@ -287,6 +292,20 @@ export default function ScanPage() {
                     </p>
                   </div>
                 )}
+              </div>
+
+              <div className="space-y-2">
+                <Label>Codeword (Optional)</Label>
+                <Input
+                  value={codeword}
+                  onChange={(e) => setCodeword(e.target.value)}
+                  placeholder="Enter codeword for custom glyphs"
+                  className="text-sm"
+                  data-testid="input-codeword"
+                />
+                <p className="text-xs text-muted-foreground">
+                  If you have a codeword for this glyph, enter it to find the URL
+                </p>
               </div>
 
               <div className="space-y-2">

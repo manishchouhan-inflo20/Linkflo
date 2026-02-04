@@ -162,7 +162,7 @@ export default function ScanPage() {
                 Glyph Input
               </CardTitle>
               <CardDescription>
-                Enter each glyph one at a time
+                Enter the actual symbols (not their names)
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -221,7 +221,7 @@ export default function ScanPage() {
                     value={currentGlyph}
                     onChange={(e) => setCurrentGlyph(e.target.value)}
                     onKeyPress={handleKeyPress}
-                    placeholder="Enter a glyph (word, character, or emoji)"
+                    placeholder="Type the actual symbol (e.g. 🎡 水 ★)"
                     data-testid="input-glyph"
                   />
                   <Button

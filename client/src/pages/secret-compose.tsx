@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,12 +10,13 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { encryptMessage } from "@/lib/crypto";
-import { Lock, Eye, Clock, Users, Share2, Copy, Check, AlertTriangle } from "lucide-react";
+import { Lock, Eye, Clock, Users, Share2, Copy, Check, AlertTriangle, Sparkles, ChevronDown, ChevronUp, Palette } from "lucide-react";
 import type { SymbolSet } from "@shared/schema";
 import { GlyphDisplay } from "@/components/glyph-display";
 import { ConsentGate } from "@/components/consent-gate";
 import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 export default function SecretCompose() {
   const { user } = useAuth();
@@ -28,6 +29,7 @@ export default function SecretCompose() {
   const [maxViews, setMaxViews] = useState(1);
   const [selectedSymbolSet, setSelectedSymbolSet] = useState<string>("");
   const [glyphCount, setGlyphCount] = useState(6);
+  const [customizationOpen, setCustomizationOpen] = useState(false);
   const [createdSecret, setCreatedSecret] = useState<{
     shortCode: string;
     glyphSequence: string[];
@@ -38,6 +40,25 @@ export default function SecretCompose() {
   const { data: symbolSets = [] } = useQuery<SymbolSet[]>({
     queryKey: ["/api/symbol-sets"],
   });
+
+  const selectedSet = useMemo(() => {
+    if (!selectedSymbolSet) {
+      return symbolSets.find(s => s.isDefault) || symbolSets[0];
+    }
+    return symbolSets.find(s => s.id === selectedSymbolSet);
+  }, [selectedSymbolSet, symbolSets]);
+
+  const previewGlyphs = useMemo(() => {
+    if (!selectedSet?.symbols) return [];
+    const symbols = selectedSet.symbols;
+    const result: string[] = [];
+    const seed = message.length > 0 ? message.charCodeAt(0) : 42;
+    for (let i = 0; i < glyphCount; i++) {
+      const index = (seed + i * 31) % symbols.length;
+      result.push(symbols[Math.abs(index)]);
+    }
+    return result;
+  }, [selectedSet, glyphCount, message]);
 
   const createSecretMutation = useMutation({
     mutationFn: async () => {
@@ -344,36 +365,95 @@ export default function SecretCompose() {
             )}
           </AnimatePresence>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label>Symbol Set</Label>
-              <Select value={selectedSymbolSet} onValueChange={setSelectedSymbolSet}>
-                <SelectTrigger data-testid="select-symbol-set">
-                  <SelectValue placeholder="Default" />
-                </SelectTrigger>
-                <SelectContent>
-                  {symbolSets.map((set) => (
-                    <SelectItem key={set.id} value={set.id}>
-                      {set.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+          <Collapsible open={customizationOpen} onOpenChange={setCustomizationOpen}>
+            <CollapsibleTrigger asChild>
+              <Button
+                variant="outline"
+                className="w-full justify-between"
+                data-testid="button-customize-glyph"
+              >
+                <span className="flex items-center gap-2">
+                  <Palette className="w-4 h-4" />
+                  Customize Glyph Appearance
+                </span>
+                {customizationOpen ? (
+                  <ChevronUp className="w-4 h-4" />
+                ) : (
+                  <ChevronDown className="w-4 h-4" />
+                )}
+              </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="mt-4 space-y-4 p-4 border rounded-lg bg-muted/30"
+              >
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label>Symbol Set</Label>
+                    <Select value={selectedSymbolSet} onValueChange={setSelectedSymbolSet}>
+                      <SelectTrigger data-testid="select-symbol-set">
+                        <SelectValue placeholder="Default" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {symbolSets.map((set) => (
+                          <SelectItem key={set.id} value={set.id}>
+                            <span className="flex items-center gap-2">
+                              <span className="text-lg">{set.symbols?.[0]}</span>
+                              {set.name}
+                            </span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {selectedSet && (
+                      <p className="text-xs text-muted-foreground">
+                        {selectedSet.symbolCount} symbols available
+                      </p>
+                    )}
+                  </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="glyphCount">Glyph Count</Label>
-              <Input
-                id="glyphCount"
-                type="number"
-                min={3}
-                max={12}
-                value={glyphCount}
-                onChange={(e) => setGlyphCount(parseInt(e.target.value) || 6)}
-                data-testid="input-glyph-count"
-              />
-            </div>
-          </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="glyphCount">Glyph Count</Label>
+                    <Input
+                      id="glyphCount"
+                      type="number"
+                      min={3}
+                      max={12}
+                      value={glyphCount}
+                      onChange={(e) => setGlyphCount(parseInt(e.target.value) || 6)}
+                      data-testid="input-glyph-count"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      More glyphs = more unique combinations
+                    </p>
+                  </div>
+                </div>
+
+                {previewGlyphs.length > 0 && (
+                  <div className="space-y-2 pt-2">
+                    <Label className="flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-primary" />
+                      Preview
+                    </Label>
+                    <div className="flex justify-center py-3 px-2 bg-background rounded-lg border">
+                      <GlyphDisplay 
+                        glyphs={previewGlyphs} 
+                        script={selectedSet?.script || "latin"}
+                        size="md"
+                        animated={false}
+                        data-testid="glyph-preview"
+                      />
+                    </div>
+                    <p className="text-xs text-muted-foreground text-center">
+                      Your secret will display similar glyphs from the {selectedSet?.name || "selected"} set
+                    </p>
+                  </div>
+                )}
+              </motion.div>
+            </CollapsibleContent>
+          </Collapsible>
 
           <Button
             onClick={() => createSecretMutation.mutate()}

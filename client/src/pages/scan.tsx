@@ -9,8 +9,16 @@ import { Badge } from "@/components/ui/badge";
 import { GlyphDisplay } from "@/components/glyph-display";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { ScanLine, ExternalLink, Loader2, X, Plus, ArrowRight, Upload, Image as ImageIcon } from "lucide-react";
+import { ScanLine, ExternalLink, Loader2, X, Plus, ArrowRight, Upload, Image as ImageIcon, ChevronDown, ChevronUp } from "lucide-react";
 import type { GlyphRecord } from "@shared/schema";
+
+const symbolCategories = {
+  "Emoji": ["🎡", "🔱", "🎭", "🌟", "🔥", "💎", "🎪", "🎯", "🎨", "🎵", "🚀", "⭐", "🌙", "🌈", "🦋", "🐉", "🎸", "🎺", "🎲", "🏆"],
+  "Chinese": ["水", "火", "木", "金", "土", "日", "月", "山", "风", "雨", "龙", "虎", "爱", "和", "福", "喜"],
+  "Shapes": ["●", "■", "▲", "◆", "★", "○", "□", "△", "◇", "☆", "♠", "♥", "♦", "♣"],
+  "Arrows": ["↑", "↓", "←", "→", "↗", "↘", "↙", "↖", "⇑", "⇓", "⇐", "⇒"],
+  "Zodiac": ["♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐", "♑", "♒", "♓"],
+};
 
 export default function ScanPage() {
   const { toast } = useToast();
@@ -19,6 +27,8 @@ export default function ScanPage() {
   const [result, setResult] = useState<GlyphRecord | null>(null);
   const [droppedImage, setDroppedImage] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [showSymbolPicker, setShowSymbolPicker] = useState(false);
+  const [activeCategory, setActiveCategory] = useState<string>("Emoji");
   const dropZoneRef = useRef<HTMLDivElement>(null);
 
   const handleImageFile = (file: File) => {
@@ -110,6 +120,10 @@ export default function ScanPage() {
 
   const removeGlyph = (index: number) => {
     setGlyphInput(glyphInput.filter((_, i) => i !== index));
+  };
+
+  const addSymbolFromPicker = (symbol: string) => {
+    setGlyphInput([...glyphInput, symbol]);
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -234,6 +248,71 @@ export default function ScanPage() {
                     <Plus className="w-4 h-4" />
                   </Button>
                 </div>
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowSymbolPicker(!showSymbolPicker)}
+                  className="w-full mt-2 gap-2 text-muted-foreground"
+                  data-testid="button-toggle-picker"
+                >
+                  {showSymbolPicker ? (
+                    <>
+                      <ChevronUp className="w-4 h-4" />
+                      Hide Symbol Picker
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="w-4 h-4" />
+                      Show Symbol Picker
+                    </>
+                  )}
+                </Button>
+
+                <AnimatePresence>
+                  {showSymbolPicker && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="overflow-hidden"
+                    >
+                      <div className="border rounded-lg p-3 bg-muted/20 space-y-3">
+                        <div className="flex flex-wrap gap-1">
+                          {Object.keys(symbolCategories).map((category) => (
+                            <Button
+                              key={category}
+                              type="button"
+                              variant={activeCategory === category ? "default" : "outline"}
+                              size="sm"
+                              onClick={() => setActiveCategory(category)}
+                              className="text-xs"
+                              data-testid={`button-category-${category.toLowerCase()}`}
+                            >
+                              {category}
+                            </Button>
+                          ))}
+                        </div>
+                        <div className="flex flex-wrap gap-1 max-h-32 overflow-y-auto">
+                          {symbolCategories[activeCategory as keyof typeof symbolCategories].map((symbol, idx) => (
+                            <Button
+                              key={`${symbol}-${idx}`}
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => addSymbolFromPicker(symbol)}
+                              className="text-xl w-10 h-10 p-0 hover-elevate"
+                              data-testid={`button-symbol-${idx}`}
+                            >
+                              {symbol}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
 
               <div className="space-y-2">

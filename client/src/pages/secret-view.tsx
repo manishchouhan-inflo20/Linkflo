@@ -2,11 +2,13 @@ import { useState, useEffect } from "react";
 import { useParams } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { decryptMessage, type EncryptedPayload } from "@/lib/crypto";
-import { Lock, Eye, Clock, AlertTriangle, Copy, Check, Unlock, Shield } from "lucide-react";
+import { Lock, Eye, Clock, AlertTriangle, Copy, Check, Unlock, Shield, Key } from "lucide-react";
 import { GlyphDisplay } from "@/components/glyph-display";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { Link } from "wouter";
 
 interface SecretData {
@@ -21,7 +23,7 @@ interface SecretData {
   createdAt: string;
 }
 
-type ViewState = "loading" | "confirm" | "revealed" | "destroyed" | "expired" | "not-found" | "error";
+type ViewState = "loading" | "confirm" | "need-key" | "revealed" | "destroyed" | "expired" | "not-found" | "error";
 
 export default function SecretView() {
   const { shortCode } = useParams<{ shortCode: string }>();
@@ -32,8 +34,15 @@ export default function SecretView() {
   const [decryptedMessage, setDecryptedMessage] = useState<string>("");
   const [copied, setCopied] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [passphrase, setPassphrase] = useState<string>("");
+  const [manualPassphrase, setManualPassphrase] = useState<string>("");
 
   useEffect(() => {
+    // Extract passphrase from URL fragment
+    const hash = window.location.hash.slice(1);
+    if (hash) {
+      setPassphrase(hash);
+    }
     fetchSecret();
   }, [shortCode]);
 
@@ -72,19 +81,28 @@ export default function SecretView() {
   const handleReveal = async () => {
     if (!secretData) return;
 
+    const keyToUse = passphrase || manualPassphrase;
+    if (!keyToUse) {
+      setViewState("need-key");
+      return;
+    }
+
     try {
       const payload: EncryptedPayload = JSON.parse(secretData.encryptedPayload);
-      const decrypted = await decryptMessage(payload);
+      const decrypted = await decryptMessage(payload, keyToUse);
       setDecryptedMessage(decrypted);
       setViewState("revealed");
     } catch (error) {
       toast({
         title: "Decryption Failed",
-        description: "Could not decrypt the message. You may not have the required key.",
+        description: "Invalid decryption key. Please check the link or enter the correct key.",
         variant: "destructive",
       });
-      setErrorMessage("Decryption failed");
-      setViewState("error");
+      if (passphrase) {
+        setViewState("need-key");
+      } else {
+        setErrorMessage("Invalid decryption key");
+      }
     }
   };
 
@@ -205,6 +223,64 @@ export default function SecretView() {
               <p className="text-muted-foreground mb-6">{errorMessage}</p>
               <Button asChild data-testid="button-back-home">
                 <Link href="/">Back to Home</Link>
+              </Button>
+            </CardContent>
+          </Card>
+        </motion.div>
+      </div>
+    );
+  }
+
+  if (viewState === "need-key" && secretData) {
+    return (
+      <div className="container max-w-2xl mx-auto px-4 py-8">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+        >
+          <Card>
+            <CardHeader className="text-center">
+              <div className="mx-auto w-16 h-16 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center mb-4">
+                <Key className="w-8 h-8 text-amber-600 dark:text-amber-400" />
+              </div>
+              <CardTitle>Decryption Key Required</CardTitle>
+              <CardDescription>
+                Enter the decryption key to view this message
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="flex justify-center py-4">
+                <GlyphDisplay 
+                  glyphs={secretData.glyphSequence} 
+                  size="lg"
+                  animated 
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="passphrase">Decryption Key</Label>
+                <Input
+                  id="passphrase"
+                  type="text"
+                  placeholder="Paste the key from the original link..."
+                  value={manualPassphrase}
+                  onChange={(e) => setManualPassphrase(e.target.value)}
+                  data-testid="input-passphrase"
+                />
+                <p className="text-xs text-muted-foreground">
+                  The key is the part of the URL after the # symbol
+                </p>
+              </div>
+
+              <Button
+                onClick={handleReveal}
+                disabled={!manualPassphrase.trim()}
+                className="w-full"
+                size="lg"
+                data-testid="button-decrypt-with-key"
+              >
+                <Unlock className="w-4 h-4 mr-2" />
+                Decrypt Message
               </Button>
             </CardContent>
           </Card>

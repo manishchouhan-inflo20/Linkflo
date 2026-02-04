@@ -1,86 +1,55 @@
 // Client-side encryption utilities using Web Crypto API
+// Uses AES-256-GCM for symmetric encryption with PBKDF2-derived keys
 
 export interface EncryptedPayload {
   ciphertext: string;
-  wrappedKey: string;
   iv: string;
+  salt: string;
   accessMode: "public" | "designated" | "individual";
-  recipients?: JsonWebKey[];
-  publicKey?: JsonWebKey;
 }
 
-export interface KeyPair {
-  publicKey: CryptoKey;
-  privateKey: CryptoKey;
-  publicKeyJwk: JsonWebKey;
+// Generate a random passphrase for URL sharing
+export function generatePassphrase(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  return arrayBufferToBase64(bytes.buffer).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 }
 
-// Generate RSA-OAEP key pair for encryption
-export async function generateKeyPair(): Promise<KeyPair> {
-  const keyPair = await crypto.subtle.generateKey(
+// Derive an AES key from a passphrase using PBKDF2
+async function deriveKey(passphrase: string, salt: Uint8Array): Promise<CryptoKey> {
+  const encoder = new TextEncoder();
+  const keyMaterial = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(passphrase),
+    "PBKDF2",
+    false,
+    ["deriveKey"]
+  );
+
+  return crypto.subtle.deriveKey(
     {
-      name: "RSA-OAEP",
-      modulusLength: 2048,
-      publicExponent: new Uint8Array([1, 0, 1]),
+      name: "PBKDF2",
+      salt,
+      iterations: 100000,
       hash: "SHA-256",
     },
-    true,
+    keyMaterial,
+    { name: "AES-GCM", length: 256 },
+    false,
     ["encrypt", "decrypt"]
   );
-
-  const publicKeyJwk = await crypto.subtle.exportKey("jwk", keyPair.publicKey);
-
-  return {
-    publicKey: keyPair.publicKey,
-    privateKey: keyPair.privateKey,
-    publicKeyJwk,
-  };
 }
 
-// Import a public key from JWK format
-export async function importPublicKey(jwk: JsonWebKey): Promise<CryptoKey> {
-  return crypto.subtle.importKey(
-    "jwk",
-    jwk,
-    {
-      name: "RSA-OAEP",
-      hash: "SHA-256",
-    },
-    true,
-    ["encrypt"]
-  );
-}
-
-// Import a private key from JWK format
-export async function importPrivateKey(jwk: JsonWebKey): Promise<CryptoKey> {
-  return crypto.subtle.importKey(
-    "jwk",
-    jwk,
-    {
-      name: "RSA-OAEP",
-      hash: "SHA-256",
-    },
-    true,
-    ["decrypt"]
-  );
-}
-
-// Encrypt a message using hybrid encryption (AES-256-GCM + RSA-OAEP)
+// Encrypt a message with a passphrase
 export async function encryptMessage(
   message: string,
-  recipientPublicKey?: CryptoKey
-): Promise<EncryptedPayload> {
-  // Generate ephemeral AES key
-  const aesKey = await crypto.subtle.generateKey(
-    { name: "AES-GCM", length: 256 },
-    true,
-    ["encrypt", "decrypt"]
-  );
-
-  // Generate random IV
+  passphrase?: string
+): Promise<{ payload: EncryptedPayload; passphrase: string }> {
+  const effectivePassphrase = passphrase || generatePassphrase();
+  const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
 
-  // Encrypt the message with AES-GCM
+  const aesKey = await deriveKey(effectivePassphrase, salt);
+
   const encoder = new TextEncoder();
   const ciphertext = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv },
@@ -88,84 +57,30 @@ export async function encryptMessage(
     encoder.encode(message)
   );
 
-  // Export AES key for wrapping
-  const rawAesKey = await crypto.subtle.exportKey("raw", aesKey);
-
-  let wrappedKey: ArrayBuffer;
-  let publicKeyJwk: JsonWebKey | undefined;
-
-  if (recipientPublicKey) {
-    // Wrap AES key with recipient's public key
-    wrappedKey = await crypto.subtle.encrypt(
-      { name: "RSA-OAEP" },
-      recipientPublicKey,
-      rawAesKey
-    );
-  } else {
-    // For public mode, generate an ephemeral key pair
-    const ephemeralKeyPair = await generateKeyPair();
-    publicKeyJwk = ephemeralKeyPair.publicKeyJwk;
-    
-    // Wrap with ephemeral public key (anyone can decrypt with included private info)
-    wrappedKey = await crypto.subtle.encrypt(
-      { name: "RSA-OAEP" },
-      ephemeralKeyPair.publicKey,
-      rawAesKey
-    );
-    
-    // For public mode, include the private key in the wrapped key (base64 encoded)
-    const privateKeyJwk = await crypto.subtle.exportKey("jwk", ephemeralKeyPair.privateKey);
-    publicKeyJwk = { ...publicKeyJwk, ...privateKeyJwk };
-  }
-
   return {
-    ciphertext: arrayBufferToBase64(ciphertext),
-    wrappedKey: arrayBufferToBase64(wrappedKey),
-    iv: arrayBufferToBase64(iv),
-    accessMode: recipientPublicKey ? "individual" : "public",
-    publicKey: publicKeyJwk,
+    payload: {
+      ciphertext: arrayBufferToBase64(ciphertext),
+      iv: arrayBufferToBase64(iv),
+      salt: arrayBufferToBase64(salt.buffer),
+      accessMode: "public",
+    },
+    passphrase: effectivePassphrase,
   };
 }
 
-// Decrypt a message
+// Decrypt a message with a passphrase
 export async function decryptMessage(
   payload: EncryptedPayload,
-  privateKey?: CryptoKey
+  passphrase: string
 ): Promise<string> {
-  let decryptionKey: CryptoKey;
-
-  if (privateKey) {
-    decryptionKey = privateKey;
-  } else if (payload.publicKey && payload.accessMode === "public") {
-    // For public mode, the private key is embedded
-    decryptionKey = await importPrivateKey(payload.publicKey);
-  } else {
-    throw new Error("Private key required for decryption");
-  }
-
-  // Unwrap the AES key
-  const wrappedKeyBuffer = base64ToArrayBuffer(payload.wrappedKey);
-  const rawAesKey = await crypto.subtle.decrypt(
-    { name: "RSA-OAEP" },
-    decryptionKey,
-    wrappedKeyBuffer
-  );
-
-  // Import the AES key
-  const aesKey = await crypto.subtle.importKey(
-    "raw",
-    rawAesKey,
-    { name: "AES-GCM", length: 256 },
-    false,
-    ["decrypt"]
-  );
-
-  // Decrypt the ciphertext
-  const iv = base64ToArrayBuffer(payload.iv);
+  const salt = new Uint8Array(base64ToArrayBuffer(payload.salt));
+  const iv = new Uint8Array(base64ToArrayBuffer(payload.iv));
   const ciphertext = base64ToArrayBuffer(payload.ciphertext);
-  
+
+  const aesKey = await deriveKey(passphrase, salt);
+
   const decrypted = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: new Uint8Array(iv) },
+    { name: "AES-GCM", iv },
     aesKey,
     ciphertext
   );

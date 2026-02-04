@@ -9,8 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { encryptMessage, type EncryptedPayload } from "@/lib/crypto";
-import { Lock, Eye, Clock, Users, Share2, Copy, Check, ExternalLink } from "lucide-react";
+import { encryptMessage } from "@/lib/crypto";
+import { Lock, Eye, Clock, Users, Share2, Copy, Check, AlertTriangle } from "lucide-react";
 import type { SymbolSet } from "@shared/schema";
 import { GlyphDisplay } from "@/components/glyph-display";
 import { Link } from "wouter";
@@ -30,6 +30,7 @@ export default function SecretCompose() {
   const [createdSecret, setCreatedSecret] = useState<{
     shortCode: string;
     glyphSequence: string[];
+    passphrase: string;
   } | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -39,8 +40,7 @@ export default function SecretCompose() {
 
   const createSecretMutation = useMutation({
     mutationFn: async () => {
-      const encrypted = await encryptMessage(message);
-      const payload: EncryptedPayload = encrypted;
+      const { payload, passphrase } = await encryptMessage(message);
       
       const response = await apiRequest("POST", "/api/secrets/encode", {
         encryptedPayload: JSON.stringify(payload),
@@ -51,12 +51,14 @@ export default function SecretCompose() {
         symbolSetId: selectedSymbolSet || undefined,
         glyphCount,
       });
-      return response.json();
+      const data = await response.json();
+      return { ...data, passphrase };
     },
-    onSuccess: (data: { shortCode: string; glyphSequence: string[] }) => {
+    onSuccess: (data: { shortCode: string; glyphSequence: string[]; passphrase: string }) => {
       setCreatedSecret({
         shortCode: data.shortCode,
         glyphSequence: data.glyphSequence,
+        passphrase: data.passphrase,
       });
       queryClient.invalidateQueries({ queryKey: ["/api/secrets/mine"] });
       toast({
@@ -75,13 +77,14 @@ export default function SecretCompose() {
 
   const handleCopyLink = () => {
     if (createdSecret) {
-      const url = `${window.location.origin}/secret/${createdSecret.shortCode}`;
+      // Include passphrase in URL fragment (not sent to server)
+      const url = `${window.location.origin}/secret/${createdSecret.shortCode}#${createdSecret.passphrase}`;
       navigator.clipboard.writeText(url);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
       toast({
         title: "Copied",
-        description: "Secret link copied to clipboard",
+        description: "Secret link with key copied to clipboard",
       });
     }
   };
@@ -140,7 +143,7 @@ export default function SecretCompose() {
               <div className="bg-muted rounded-lg p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <code className="text-sm break-all" data-testid="text-secret-link">
-                    {`${window.location.origin}/secret/${createdSecret.shortCode}`}
+                    {`${window.location.origin}/secret/${createdSecret.shortCode}#${createdSecret.passphrase}`}
                   </code>
                   <Button 
                     size="icon" 
@@ -150,6 +153,15 @@ export default function SecretCompose() {
                   >
                     {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                   </Button>
+                </div>
+              </div>
+
+              <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-900/50 rounded-lg p-3">
+                <div className="flex gap-2 text-sm">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
+                  <p className="text-amber-700 dark:text-amber-400/80">
+                    The decryption key is in the URL after #. The server never sees this key, making your message truly private.
+                  </p>
                 </div>
               </div>
 

@@ -133,6 +133,60 @@ export const insertBlockchainBatchSchema = createInsertSchema(blockchainBatches)
 export type InsertBlockchainBatch = z.infer<typeof insertBlockchainBatchSchema>;
 export type BlockchainBatch = typeof blockchainBatches.$inferSelect;
 
+// Secret Glyphs - Encrypted message storage
+export const secretGlyphs = pgTable("secret_glyphs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id),
+  glyphSequence: text("glyph_sequence").array().notNull(),
+  shortCode: varchar("short_code", { length: 50 }).notNull().unique(),
+  encryptedPayload: text("encrypted_payload").notNull(),
+  accessMode: varchar("access_mode", { length: 20 }).notNull().default("public"),
+  recipients: jsonb("recipients"),
+  ttl: integer("ttl").default(3600),
+  destructMode: varchar("destruct_mode", { length: 20 }).notNull().default("time"),
+  viewCount: integer("view_count").default(0),
+  maxViews: integer("max_views").default(1),
+  isDestroyed: boolean("is_destroyed").default(false),
+  symbolSetId: varchar("symbol_set_id").references(() => symbolSets.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  expiresAt: timestamp("expires_at"),
+}, (table) => [
+  index("idx_secret_short_code").on(table.shortCode),
+  index("idx_secret_user_id").on(table.userId),
+  index("idx_secret_expires").on(table.expiresAt),
+]);
+
+export const insertSecretGlyphSchema = createInsertSchema(secretGlyphs).omit({
+  id: true,
+  viewCount: true,
+  isDestroyed: true,
+  createdAt: true,
+});
+
+export type InsertSecretGlyph = z.infer<typeof insertSecretGlyphSchema>;
+export type SecretGlyph = typeof secretGlyphs.$inferSelect;
+
+// User Keys - Store public keys for encryption
+export const userKeys = pgTable("user_keys", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  label: varchar("label", { length: 100 }).notNull(),
+  publicKeyJwk: jsonb("public_key_jwk").notNull(),
+  keyType: varchar("key_type", { length: 20 }).notNull().default("RSA-OAEP"),
+  isDefault: boolean("is_default").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_user_keys_user_id").on(table.userId),
+]);
+
+export const insertUserKeySchema = createInsertSchema(userKeys).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertUserKey = z.infer<typeof insertUserKeySchema>;
+export type UserKey = typeof userKeys.$inferSelect;
+
 // Validation schemas for API requests
 export const encodeUrlSchema = z.object({
   url: z.string().url(),
@@ -147,5 +201,23 @@ export const decodeGlyphSchema = z.object({
   script: z.string().optional(),
 });
 
+export const encodeSecretSchema = z.object({
+  encryptedPayload: z.string(),
+  accessMode: z.enum(["public", "designated", "individual"]),
+  recipients: z.array(z.any()).optional(),
+  ttl: z.number().min(60).max(2592000).optional(),
+  destructMode: z.enum(["view", "time"]).optional(),
+  maxViews: z.number().min(1).max(100).optional(),
+  symbolSetId: z.string().optional(),
+  glyphCount: z.number().min(3).max(12).optional(),
+});
+
+export const decodeSecretSchema = z.object({
+  shortCode: z.string(),
+  publicKey: z.any().optional(),
+});
+
 export type EncodeUrlInput = z.infer<typeof encodeUrlSchema>;
 export type DecodeGlyphInput = z.infer<typeof decodeGlyphSchema>;
+export type EncodeSecretInput = z.infer<typeof encodeSecretSchema>;
+export type DecodeSecretInput = z.infer<typeof decodeSecretSchema>;

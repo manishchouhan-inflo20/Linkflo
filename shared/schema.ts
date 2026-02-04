@@ -214,7 +214,7 @@ export const encodeUrlSchema = z.object({
   url: z.string().url(),
   symbolSetId: z.string().optional(),
   inflotypeId: z.string().optional(),
-  glyphCount: z.number().min(3).max(25).optional(),
+  glyphCount: z.number().min(1).max(25).optional(),
   isVip: z.boolean().optional(),
   codeword: z.string().max(50).optional(),
 });
@@ -233,7 +233,7 @@ export const encodeSecretSchema = z.object({
   destructMode: z.enum(["view", "time"]).optional(),
   maxViews: z.number().min(1).max(100).optional(),
   symbolSetId: z.string().optional(),
-  glyphCount: z.number().min(3).max(12).optional(),
+  glyphCount: z.number().min(1).max(12).optional(),
   customGlyphSequence: z.array(z.string()).min(1).max(12).optional(),
 });
 

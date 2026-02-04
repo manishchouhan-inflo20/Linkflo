@@ -76,6 +76,9 @@ export interface IStorage {
   // User Consents
   getUserConsent(userId: string): Promise<UserConsent | undefined>;
   upsertUserConsent(data: InsertUserConsent): Promise<UserConsent>;
+  
+  // Users
+  getUser(userId: string): Promise<{ id: string; isSuperAdmin: boolean | null } | undefined>;
 }
 
 class DatabaseStorage implements IStorage {
@@ -423,6 +426,14 @@ class DatabaseStorage implements IStorage {
     }
     const [consent] = await db.insert(userConsents).values(data).returning();
     return consent;
+  }
+  
+  async getUser(userId: string): Promise<{ id: string; isSuperAdmin: boolean | null } | undefined> {
+    const { users } = await import("@shared/models/auth");
+    const [user] = await db.select({ id: users.id, isSuperAdmin: users.isSuperAdmin })
+      .from(users)
+      .where(eq(users.id, userId));
+    return user;
   }
 }
 

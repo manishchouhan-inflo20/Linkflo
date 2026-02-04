@@ -209,6 +209,18 @@ export async function registerRoutes(
       const input = encodeUrlSchema.parse(req.body);
       const userId = req.user?.claims?.sub;
       
+      // Check if user is SuperAdmin for glyphCount < 3
+      const glyphCount = input.glyphCount || 6;
+      if (glyphCount < 3) {
+        if (!userId) {
+          return res.status(403).json({ message: "Only SuperAdmins can use fewer than 3 glyphs" });
+        }
+        const user = await storage.getUser(userId);
+        if (!user?.isSuperAdmin) {
+          return res.status(403).json({ message: "Only SuperAdmins can use fewer than 3 glyphs" });
+        }
+      }
+      
       // Check URL security before encoding
       const securityCheck = await checkUrlSecurity(input.url);
       if (!securityCheck.safe) {

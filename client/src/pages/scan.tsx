@@ -10,6 +10,8 @@ import { GlyphDisplay } from "@/components/glyph-display";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { ScanLine, ExternalLink, Loader2, X, Plus, ArrowRight, Upload, Image as ImageIcon, ChevronDown, ChevronUp } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { getSymbolName } from "@/lib/symbol-names";
 import type { GlyphRecord } from "@shared/schema";
 
 const symbolCategories = {
@@ -29,6 +31,7 @@ export default function ScanPage() {
   const [isDragging, setIsDragging] = useState(false);
   const [showSymbolPicker, setShowSymbolPicker] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string>("Emoji");
+  const [showPickerNames, setShowPickerNames] = useState(false);
   const dropZoneRef = useRef<HTMLDivElement>(null);
 
   const handleImageFile = (file: File) => {
@@ -279,22 +282,35 @@ export default function ScanPage() {
                       className="overflow-hidden"
                     >
                       <div className="border rounded-lg p-3 bg-muted/20 space-y-3">
-                        <div className="flex flex-wrap gap-1">
-                          {Object.keys(symbolCategories).map((category) => (
-                            <Button
-                              key={category}
-                              type="button"
-                              variant={activeCategory === category ? "default" : "outline"}
-                              size="sm"
-                              onClick={() => setActiveCategory(category)}
-                              className="text-xs"
-                              data-testid={`button-category-${category.toLowerCase()}`}
-                            >
-                              {category}
-                            </Button>
-                          ))}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap gap-1">
+                            {Object.keys(symbolCategories).map((category) => (
+                              <Button
+                                key={category}
+                                type="button"
+                                variant={activeCategory === category ? "default" : "outline"}
+                                size="sm"
+                                onClick={() => setActiveCategory(category)}
+                                className="text-xs"
+                                data-testid={`button-category-${category.toLowerCase()}`}
+                              >
+                                {category}
+                              </Button>
+                            ))}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Checkbox
+                              id="show-picker-names"
+                              checked={showPickerNames}
+                              onCheckedChange={(checked) => setShowPickerNames(checked === true)}
+                              data-testid="checkbox-show-picker-names"
+                            />
+                            <Label htmlFor="show-picker-names" className="text-xs cursor-pointer">
+                              Show Names
+                            </Label>
+                          </div>
                         </div>
-                        <div className="flex flex-wrap gap-1 max-h-32 overflow-y-auto">
+                        <div className={`flex flex-wrap gap-1 ${showPickerNames ? 'max-h-48' : 'max-h-32'} overflow-y-auto`}>
                           {symbolCategories[activeCategory as keyof typeof symbolCategories].map((symbol, idx) => (
                             <Button
                               key={`${symbol}-${idx}`}
@@ -302,10 +318,15 @@ export default function ScanPage() {
                               variant="outline"
                               size="sm"
                               onClick={() => addSymbolFromPicker(symbol)}
-                              className="text-xl w-10 h-10 p-0 hover-elevate"
+                              className={`hover-elevate flex flex-col items-center justify-center ${showPickerNames ? 'w-20 h-16 p-1' : 'w-10 h-10 p-0'}`}
                               data-testid={`button-symbol-${idx}`}
                             >
-                              {symbol}
+                              <span className={showPickerNames ? 'text-lg' : 'text-xl'}>{symbol}</span>
+                              {showPickerNames && (
+                                <span className="text-[9px] text-muted-foreground truncate max-w-full leading-tight">
+                                  {getSymbolName(symbol)}
+                                </span>
+                              )}
                             </Button>
                           ))}
                         </div>

@@ -102,6 +102,12 @@ To set this up:
 
 ## Recent Changes
 
+- Feb 2026: Symbol set deletion with glyph management
+  - Delete custom symbol sets from `/create-symbol-set` page
+  - Three options for handling affected glyphs: deactivate, replace, or delete
+  - Backend validation ensures replacement sets are public/default or user-owned
+  - Added `isActive` field to glyphRecords for deactivation support
+
 - Feb 2026: Scanner page and camera capture
   - Added `/scanner` fullscreen scanner page with larger UI
   - Camera capture support on both scan pages

@@ -499,7 +499,7 @@ export default function SecretCompose() {
                             data-testid={`button-remove-glyph-${idx}`}
                           >
                             {glyph}
-                            <X className="w-3 h-3 ml-1" />
+                            <X className="w-3 h-3 ml-1 opacity-40" />
                           </Button>
                         ))}
                       </div>

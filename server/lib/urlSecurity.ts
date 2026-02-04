@@ -14,15 +14,35 @@ interface UrlSecurityResult {
   message: string;
 }
 
+const LEGITIMATE_DOMAINS: Record<string, string[]> = {
+  paypal: ['paypal.com', 'paypal.me'],
+  amazon: ['amazon.com', 'amazon.co.uk', 'amazon.de', 'amazon.fr', 'amazon.ca', 'amazon.es', 'amazon.it', 'amazon.co.jp', 'amazonaws.com', 'aws.amazon.com'],
+  microsoft: ['microsoft.com', 'live.com', 'outlook.com', 'office.com', 'azure.com', 'msn.com', 'bing.com', 'xbox.com', 'github.com'],
+  apple: ['apple.com', 'icloud.com', 'apple.co'],
+  google: ['google.com', 'googleapis.com', 'goo.gl', 'google.co.uk', 'google.de', 'google.fr', 'google.es', 'google.it', 'google.ca', 'google.co.jp', 'google.com.au', 'youtube.com', 'gmail.com', 'googleusercontent.com'],
+  facebook: ['facebook.com', 'fb.com', 'fb.me', 'meta.com', 'instagram.com', 'whatsapp.com'],
+};
+
+function isBrandImpersonation(hostname: string): boolean {
+  const lowerHostname = hostname.toLowerCase();
+  
+  for (const [brand, legitimateDomains] of Object.entries(LEGITIMATE_DOMAINS)) {
+    if (lowerHostname.includes(brand)) {
+      const isLegitimate = legitimateDomains.some(domain => 
+        lowerHostname === domain || 
+        lowerHostname.endsWith('.' + domain)
+      );
+      if (!isLegitimate) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 const SUSPICIOUS_PATTERNS = [
   /login.*\..*\..*\./i,
   /secure.*bank/i,
-  /paypal.*(?!paypal\.com)/i,
-  /amazon.*(?!amazon\.com|amazon\.co\.|amazonaws\.com)/i,
-  /microsoft.*(?!microsoft\.com|live\.com|outlook\.com)/i,
-  /apple.*(?!apple\.com|icloud\.com)/i,
-  /google.*(?!google\.com|googleapis\.com|goo\.gl)/i,
-  /facebook.*(?!facebook\.com|fb\.com)/i,
   /-login\./i,
   /-signin\./i,
   /-account\./i,
@@ -57,6 +77,10 @@ export async function checkUrlSecurity(url: string): Promise<UrlSecurityResult> 
         threats.push('Suspicious URL pattern detected');
         break;
       }
+    }
+    
+    if (isBrandImpersonation(hostname)) {
+      threats.push('Potential brand impersonation detected');
     }
     
     for (const tld of BLOCKED_TLDS) {

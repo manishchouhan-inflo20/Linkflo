@@ -97,6 +97,24 @@ export async function initializeDefaultData() {
         isDefault: true,
         isPublic: true,
       },
+      {
+        name: DEFAULT_SYMBOL_SETS.xbox.name,
+        description: "Xbox controller buttons including A, B, X, Y, bumpers, triggers, and d-pad",
+        script: DEFAULT_SYMBOL_SETS.xbox.script,
+        symbols: DEFAULT_SYMBOL_SETS.xbox.symbols,
+        symbolCount: DEFAULT_SYMBOL_SETS.xbox.symbols.length,
+        isDefault: true,
+        isPublic: true,
+      },
+      {
+        name: DEFAULT_SYMBOL_SETS.playstation.name,
+        description: "PlayStation controller buttons including Cross, Circle, Square, Triangle, and shoulder buttons",
+        script: DEFAULT_SYMBOL_SETS.playstation.script,
+        symbols: DEFAULT_SYMBOL_SETS.playstation.symbols,
+        symbolCount: DEFAULT_SYMBOL_SETS.playstation.symbols.length,
+        isDefault: true,
+        isPublic: true,
+      },
     ];
 
     for (const setData of symbolSetData) {

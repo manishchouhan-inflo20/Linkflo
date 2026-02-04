@@ -73,6 +73,13 @@ shared/
 2. **Chinese Characters** (128 symbols) - Nature, emotions, culture
 3. **Arabic Words** (64 symbols) - Nature, virtues, culture
 4. **Emoji** (128 symbols) - Colorful emoji symbols
+5. **Musical Notes** (48 symbols) - Musical notes, clefs, and instruments
+6. **Playing Cards** (64 symbols) - Card suits and symbols
+7. **Astrological** (64 symbols) - Zodiac signs and celestial symbols
+8. **Shapes** (64 symbols) - Geometric shapes
+9. **Arrows** (64 symbols) - Directional arrows and pointers
+10. **Xbox Controller** (64 symbols) - Xbox buttons (A, B, X, Y, bumpers, triggers, d-pad)
+11. **PlayStation Controller** (64 symbols) - PlayStation buttons (Cross, Circle, Square, Triangle, L1/R1, etc.)
 
 ## Tech Stack
 
@@ -101,6 +108,12 @@ To set this up:
 3. Add an A record for `scan` subdomain pointing to the same IP
 
 ## Recent Changes
+
+- Feb 2026: Gaming controller symbol sets and URL security
+  - Added Xbox Controller symbol set (64 symbols) - A, B, X, Y, bumpers, triggers, d-pad, combos
+  - Added PlayStation Controller symbol set (64 symbols) - Cross, Circle, Square, Triangle, shoulder buttons, combos
+  - Improved URL security validation with proper brand domain whitelisting
+  - Security error UI shows detailed threat information when URLs are blocked
 
 - Feb 2026: Symbol set deletion with glyph management
   - Delete custom symbol sets from `/create-symbol-set` page

@@ -65,11 +65,12 @@ export const glyphRecords = pgTable("glyph_records", {
   originalUrl: text("original_url").notNull(),
   shortCode: varchar("short_code", { length: 50 }).notNull().unique(),
   glyphSequence: text("glyph_sequence").array().notNull(), // Array of glyphs
-  symbolSetId: varchar("symbol_set_id").references(() => symbolSets.id),
+  symbolSetId: varchar("symbol_set_id").references(() => symbolSets.id, { onDelete: "set null" }),
   inflotypeId: varchar("inflotype_id").references(() => inflotypes.id),
   script: varchar("script", { length: 50 }).notNull(),
   createdBy: varchar("created_by").references(() => users.id),
   isVip: boolean("is_vip").default(false),
+  isActive: boolean("is_active").default(true), // Can be deactivated when symbol set is deleted
   accessCount: integer("access_count").default(0),
   blockchainTxHash: varchar("blockchain_tx_hash", { length: 100 }),
   ipfsCid: varchar("ipfs_cid", { length: 100 }),

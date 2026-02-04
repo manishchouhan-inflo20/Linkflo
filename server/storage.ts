@@ -26,6 +26,11 @@ export interface IStorage {
   getSymbolSet(id: string): Promise<SymbolSet | undefined>;
   getUserSymbolSets(userId: string): Promise<SymbolSet[]>;
   createSymbolSet(data: InsertSymbolSet): Promise<SymbolSet>;
+  deleteSymbolSet(id: string, userId: string): Promise<boolean>;
+  getGlyphsBySymbolSet(symbolSetId: string): Promise<GlyphRecord[]>;
+  deactivateGlyphsBySymbolSet(symbolSetId: string): Promise<number>;
+  replaceGlyphsSymbolSet(oldSymbolSetId: string, newSymbolSetId: string): Promise<number>;
+  deleteGlyphsBySymbolSet(symbolSetId: string): Promise<number>;
   
   // Inflotypes
   getPublicInflotypes(): Promise<Inflotype[]>;
@@ -72,6 +77,45 @@ class DatabaseStorage implements IStorage {
       symbolCount: data.symbols.length,
     }).returning();
     return set;
+  }
+
+  async deleteSymbolSet(id: string, userId: string): Promise<boolean> {
+    // Only allow deleting non-default sets owned by the user
+    const result = await db.delete(symbolSets)
+      .where(and(
+        eq(symbolSets.id, id),
+        eq(symbolSets.createdBy, userId),
+        eq(symbolSets.isDefault, false)
+      ))
+      .returning();
+    return result.length > 0;
+  }
+
+  async getGlyphsBySymbolSet(symbolSetId: string): Promise<GlyphRecord[]> {
+    return db.select().from(glyphRecords).where(eq(glyphRecords.symbolSetId, symbolSetId));
+  }
+
+  async deactivateGlyphsBySymbolSet(symbolSetId: string): Promise<number> {
+    const result = await db.update(glyphRecords)
+      .set({ isActive: false })
+      .where(eq(glyphRecords.symbolSetId, symbolSetId))
+      .returning();
+    return result.length;
+  }
+
+  async replaceGlyphsSymbolSet(oldSymbolSetId: string, newSymbolSetId: string): Promise<number> {
+    const result = await db.update(glyphRecords)
+      .set({ symbolSetId: newSymbolSetId })
+      .where(eq(glyphRecords.symbolSetId, oldSymbolSetId))
+      .returning();
+    return result.length;
+  }
+
+  async deleteGlyphsBySymbolSet(symbolSetId: string): Promise<number> {
+    const result = await db.delete(glyphRecords)
+      .where(eq(glyphRecords.symbolSetId, symbolSetId))
+      .returning();
+    return result.length;
   }
 
   // Inflotypes

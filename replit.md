@@ -50,6 +50,7 @@ shared/
 - **symbol_sets**: Collections of symbols for encoding
 - **inflotypes**: Layout templates for glyph display
 - **glyph_records**: Stored URL encodings
+- **secret_glyphs**: Encrypted secret messages with self-destruct capabilities
 - **language_stats**: Usage analytics per language
 - **blockchain_batches**: VIP batch anchoring records
 
@@ -66,6 +67,10 @@ shared/
 - `GET /api/my-glyphs` - User's glyph records
 - `POST /api/symbol-sets` - Create custom symbol set
 - `POST /api/inflotypes` - Create custom inflotype
+- `GET /api/secrets/mine` - User's secret glyph records
+- `POST /api/secrets/encode` - Create encrypted secret message
+- `GET /api/secrets/:shortCode` - View encrypted secret
+- `DELETE /api/secrets/:shortCode` - Delete secret (owner only)
 
 ## Default Symbol Sets
 
@@ -107,7 +112,45 @@ To set this up:
 2. Link your domain `link-flo.com` in Deployment settings
 3. Add an A record for `scan` subdomain pointing to the same IP
 
+## Secret Glyph Messaging
+
+End-to-end encrypted messaging that transforms confidential messages into beautiful glyph sequences.
+
+### Security Model
+- **Passphrase-based encryption**: Uses PBKDF2 (100,000 iterations) to derive AES-256-GCM keys
+- **True E2E encryption**: Passphrase is stored only in URL fragment (after #), never sent to server
+- **Zero-knowledge**: Server only stores ciphertext, IV, and salt - cannot decrypt messages
+
+### URL Format
+`/secret/{shortCode}#{passphrase}`
+- shortCode: Used to retrieve encrypted payload from server
+- passphrase: Decryption key, kept in URL fragment (not sent to server)
+
+### Self-Destruct Modes
+- **Time-based**: Secret expires after configurable TTL (1 hour, 24 hours, 7 days)
+- **View-based**: Secret self-destructs after N views (1-10)
+
+### Access Modes (UI labels)
+- **Public**: Anyone with the link can decrypt
+- **Designated**: Labeled for specific groups (UI hint only)
+- **Individual**: Labeled for specific individuals (UI hint only)
+
+### Crypto Flow
+1. Client generates random passphrase
+2. PBKDF2 derives AES-256 key from passphrase + random salt
+3. Message encrypted with AES-256-GCM
+4. Encrypted payload (ciphertext, iv, salt) sent to server
+5. Passphrase appended to URL as fragment
+6. Recipient's browser extracts passphrase from fragment, derives key, decrypts
+
 ## Recent Changes
+
+- Feb 2026: Secret Glyph Messaging with E2E encryption
+  - Passphrase-based AES-256-GCM encryption (PBKDF2 100k iterations)
+  - URL fragment key storage (server never sees decryption key)
+  - Self-destruct modes: time-based (TTL) or view-based (max views)
+  - "Need-key" fallback for manual passphrase entry
+  - My Secrets dashboard for managing sent messages
 
 - Feb 2026: Added 22 new symbol sets across 6 categories
   - Cultural & Historical: Egyptian Hieroglyphs, Norse Runes, Greek Letters, Alchemical Symbols

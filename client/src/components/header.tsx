@@ -18,7 +18,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { LogOut, User, Sparkles, QrCode, ScanLine, LayoutGrid, Palette, Menu } from "lucide-react";
+import { LogOut, User, Sparkles, QrCode, ScanLine, LayoutGrid, Palette, Menu, Lock } from "lucide-react";
 
 export function Header() {
   const { user, isAuthenticated, logout, isLoading } = useAuth();
@@ -29,6 +29,7 @@ export function Header() {
     { href: "/", label: "Home", icon: Sparkles },
     { href: "/generate", label: "Generate", icon: QrCode },
     { href: "/scan", label: "Scan", icon: ScanLine },
+    { href: "/secret", label: "Secrets", icon: Lock },
     { href: "/my-glyphs", label: "My Glyphs", icon: LayoutGrid },
     { href: "/create-symbol-set", label: "Create Set", icon: Palette },
   ];
@@ -129,6 +130,12 @@ export function Header() {
                   <Link href="/my-glyphs" className="cursor-pointer" data-testid="menu-my-glyphs">
                     <User className="mr-2 h-4 w-4" />
                     My Glyphs
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/my-secrets" className="cursor-pointer" data-testid="menu-my-secrets">
+                    <Lock className="mr-2 h-4 w-4" />
+                    My Secrets
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />

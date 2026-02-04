@@ -12,6 +12,9 @@ import ScannerPage from "@/pages/scanner";
 import MyGlyphsPage from "@/pages/my-glyphs";
 import CreateSymbolSetPage from "@/pages/create-symbol-set";
 import RedirectPage from "@/pages/redirect";
+import SecretComposePage from "@/pages/secret-compose";
+import SecretViewPage from "@/pages/secret-view";
+import MySecretsPage from "@/pages/my-secrets";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -23,6 +26,9 @@ function Router() {
       <Route path="/scanner" component={ScannerPage} />
       <Route path="/my-glyphs" component={MyGlyphsPage} />
       <Route path="/create-symbol-set" component={CreateSymbolSetPage} />
+      <Route path="/secret" component={SecretComposePage} />
+      <Route path="/secret/:shortCode" component={SecretViewPage} />
+      <Route path="/my-secrets" component={MySecretsPage} />
       <Route path="/r/:shortCode" component={RedirectPage} />
       <Route component={NotFound} />
     </Switch>

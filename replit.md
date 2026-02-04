@@ -143,7 +143,35 @@ End-to-end encrypted messaging that transforms confidential messages into beauti
 5. Passphrase appended to URL as fragment
 6. Recipient's browser extracts passphrase from fragment, derives key, decrypts
 
+## Legal Compliance
+
+### Consent Management
+- **ConsentBanner**: Appears on first visit, requires user to accept disclaimer and privacy policy
+- **ConsentGate**: Blocks access to Generate and Secret compose pages until consent given
+- **Storage**: localStorage + cookie (anonymous-friendly), syncs to database for authenticated users
+- **Version tracking**: LEGAL_VERSIONS constant enables re-prompting when policies update
+
+### Legal Pages
+- `/legal` - Legal index page
+- `/legal/disclaimer` - Comprehensive disclaimer (entertainment purposes, no warranties)
+- `/legal/privacy` - Privacy policy (minimal data collection, E2E encryption details)
+
+### Database Tables
+- **user_consents**: Tracks consent versions and timestamps for authenticated users
+
+### Footer
+- Persistent footer on all pages with "For entertainment purposes only" text
+- Links to Disclaimer, Privacy Policy, and Legal index
+
 ## Recent Changes
+
+- Feb 2026: Legal compliance with disclaimer, privacy policy, and consent management
+  - Added user_consents table for audit trail
+  - Created comprehensive disclaimer and privacy policy pages
+  - Built ConsentBanner with localStorage/cookie tracking
+  - Added ConsentGate to protect Generate and Secret pages
+  - Footer with legal links and entertainment disclaimer
+  - Anonymous users can accept consent without login
 
 - Feb 2026: Secret Glyph Messaging with E2E encryption
   - Passphrase-based AES-256-GCM encryption (PBKDF2 100k iterations)

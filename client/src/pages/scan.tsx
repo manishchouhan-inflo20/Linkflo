@@ -204,10 +204,10 @@ export default function ScanPage() {
           <p className="text-muted-foreground">
             Enter a glyph sequence to decode and retrieve the original URL
           </p>
-          <Link href="/scan-fullscreen">
+          <Link href="/scanner">
             <Button variant="ghost" size="sm" className="mt-2 gap-2" data-testid="button-fullscreen-mode">
               <Maximize2 className="w-4 h-4" />
-              Fullscreen Mode
+              Open Scanner
             </Button>
           </Link>
         </div>

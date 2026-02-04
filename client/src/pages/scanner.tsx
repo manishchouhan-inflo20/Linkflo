@@ -23,7 +23,7 @@ const symbolCategories = {
   "Zodiac": ["♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐", "♑", "♒", "♓"],
 };
 
-export default function ScanFullscreenPage() {
+export default function ScannerPage() {
   const { toast } = useToast();
   const [glyphInput, setGlyphInput] = useState<string[]>([]);
   const [currentGlyph, setCurrentGlyph] = useState("");
@@ -199,7 +199,7 @@ export default function ScanFullscreenPage() {
           animate={{ opacity: 1, y: 0 }}
           className="flex items-center gap-4 mb-8"
         >
-          <Link href="/scan">
+          <Link href="/">
             <Button variant="ghost" size="icon" data-testid="button-back">
               <ArrowLeft className="w-5 h-5" />
             </Button>

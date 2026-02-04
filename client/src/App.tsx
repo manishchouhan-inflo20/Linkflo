@@ -8,7 +8,7 @@ import { Header } from "@/components/header";
 import LandingPage from "@/pages/landing";
 import GeneratePage from "@/pages/generate";
 import ScanPage from "@/pages/scan";
-import ScanFullscreenPage from "@/pages/scan-fullscreen";
+import ScannerPage from "@/pages/scanner";
 import MyGlyphsPage from "@/pages/my-glyphs";
 import CreateSymbolSetPage from "@/pages/create-symbol-set";
 import RedirectPage from "@/pages/redirect";
@@ -20,7 +20,7 @@ function Router() {
       <Route path="/" component={LandingPage} />
       <Route path="/generate" component={GeneratePage} />
       <Route path="/scan" component={ScanPage} />
-      <Route path="/scan-fullscreen" component={ScanFullscreenPage} />
+      <Route path="/scanner" component={ScannerPage} />
       <Route path="/my-glyphs" component={MyGlyphsPage} />
       <Route path="/create-symbol-set" component={CreateSymbolSetPage} />
       <Route path="/r/:shortCode" component={RedirectPage} />

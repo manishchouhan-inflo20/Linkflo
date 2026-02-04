@@ -90,7 +90,23 @@ The application runs via the "Start application" workflow which executes `npm ru
 - `npm run dev` - Start development server
 - `npm run db:push` - Push schema changes to database
 
+## Custom Domain Support
+
+The app supports subdomain-based routing:
+- `scan.link-flo.com` → Redirects to `/scanner` (fullscreen scanner page)
+
+To set this up:
+1. Publish the app on Replit
+2. Link your domain `link-flo.com` in Deployment settings
+3. Add an A record for `scan` subdomain pointing to the same IP
+
 ## Recent Changes
+
+- Feb 2026: Scanner page and camera capture
+  - Added `/scanner` fullscreen scanner page with larger UI
+  - Camera capture support on both scan pages
+  - Subdomain redirect for `scan.link-flo.com`
+  - Symbol picker with "Show Names" option
 
 - Feb 2026: Initial MVP implementation
   - Multilingual encoder/decoder

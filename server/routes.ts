@@ -13,6 +13,18 @@ export async function registerRoutes(
   await setupAuth(app);
   registerAuthRoutes(app);
 
+  // Subdomain redirect: scan.link-flo.com -> /scanner
+  app.use((req, res, next) => {
+    const host = req.hostname || req.headers.host || '';
+    if (host.startsWith('scan.')) {
+      // If accessing from scan subdomain and not already on /scanner, redirect
+      if (!req.path.startsWith('/scanner') && !req.path.startsWith('/api')) {
+        return res.redirect('/scanner');
+      }
+    }
+    next();
+  });
+
   // Error handling helper
   const handleError = (res: any, error: any) => {
     if (error instanceof ZodError) {

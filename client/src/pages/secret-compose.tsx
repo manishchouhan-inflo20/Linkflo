@@ -10,91 +10,14 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { encryptMessage } from "@/lib/crypto";
-import { Lock, Eye, Clock, Users, Share2, Copy, Check, AlertTriangle, Sparkles, ChevronDown, ChevronUp, Palette } from "lucide-react";
+import { Lock, Eye, Clock, Users, Share2, Copy, Check, AlertTriangle, Sparkles, ChevronDown, ChevronUp, Palette, X, RotateCcw } from "lucide-react";
 import type { SymbolSet } from "@shared/schema";
 import { GlyphDisplay } from "@/components/glyph-display";
 import { ConsentGate } from "@/components/consent-gate";
 import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
-
-interface SymbolPickerProps {
-  symbolSets: SymbolSet[];
-  onInsert: (symbol: string) => void;
-}
-
-function SymbolPicker({ symbolSets, onInsert }: SymbolPickerProps) {
-  const [open, setOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<string>("");
-
-  const sortedSets = useMemo(() => {
-    return [...symbolSets].sort((a, b) => {
-      if (a.isDefault && !b.isDefault) return -1;
-      if (!a.isDefault && b.isDefault) return 1;
-      return a.name.localeCompare(b.name);
-    });
-  }, [symbolSets]);
-
-  const handleSymbolClick = (symbol: string) => {
-    onInsert(symbol);
-  };
-
-  if (symbolSets.length === 0) return null;
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-2"
-          data-testid="button-symbol-picker"
-        >
-          <Sparkles className="w-4 h-4" />
-          Insert Symbol
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-80 p-0" align="start">
-        <div className="border-b px-3 pt-3 pb-2">
-          <h4 className="font-medium text-sm mb-2">Choose a symbol to insert</h4>
-          <Select value={activeTab || sortedSets[0]?.id} onValueChange={setActiveTab}>
-            <SelectTrigger data-testid="select-picker-symbol-set">
-              <SelectValue placeholder="Select a set" />
-            </SelectTrigger>
-            <SelectContent>
-              {sortedSets.map((set) => (
-                <SelectItem key={set.id} value={set.id}>
-                  <span className="flex items-center gap-2">
-                    <span>{set.symbols?.[0]}</span>
-                    {set.name}
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <ScrollArea className="h-48 p-3">
-          <div className="grid grid-cols-8 gap-1">
-            {(sortedSets.find(s => s.id === (activeTab || sortedSets[0]?.id))?.symbols || []).slice(0, 64).map((symbol, idx) => (
-              <Button
-                key={idx}
-                variant="ghost"
-                size="icon"
-                onClick={() => handleSymbolClick(symbol)}
-                title={symbol}
-                data-testid={`button-symbol-${idx}`}
-              >
-                {symbol}
-              </Button>
-            ))}
-          </div>
-        </ScrollArea>
-      </PopoverContent>
-    </Popover>
-  );
-}
 
 export default function SecretCompose() {
   const { user } = useAuth();
@@ -106,7 +29,7 @@ export default function SecretCompose() {
   const [ttl, setTtl] = useState(31536000);
   const [maxViews, setMaxViews] = useState(1);
   const [selectedSymbolSet, setSelectedSymbolSet] = useState<string>("");
-  const [glyphCount, setGlyphCount] = useState(6);
+  const [customGlyphs, setCustomGlyphs] = useState<string[]>([]);
   const [customizationOpen, setCustomizationOpen] = useState(false);
   const [createdSecret, setCreatedSecret] = useState<{
     shortCode: string;
@@ -126,17 +49,19 @@ export default function SecretCompose() {
     return symbolSets.find(s => s.id === selectedSymbolSet);
   }, [selectedSymbolSet, symbolSets]);
 
-  const previewGlyphs = useMemo(() => {
-    if (!selectedSet?.symbols) return [];
-    const symbols = selectedSet.symbols;
-    const result: string[] = [];
-    const seed = message.length > 0 ? message.charCodeAt(0) : 42;
-    for (let i = 0; i < glyphCount; i++) {
-      const index = (seed + i * 31) % symbols.length;
-      result.push(symbols[Math.abs(index)]);
+  const addGlyph = (symbol: string) => {
+    if (customGlyphs.length < 12) {
+      setCustomGlyphs(prev => [...prev, symbol]);
     }
-    return result;
-  }, [selectedSet, glyphCount, message]);
+  };
+
+  const removeGlyph = (index: number) => {
+    setCustomGlyphs(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const clearGlyphs = () => {
+    setCustomGlyphs([]);
+  };
 
   const createSecretMutation = useMutation({
     mutationFn: async () => {
@@ -149,7 +74,8 @@ export default function SecretCompose() {
         ttl: destructMode === "time" ? ttl : undefined,
         maxViews: destructMode === "view" ? maxViews : undefined,
         symbolSetId: selectedSymbolSet || undefined,
-        glyphCount,
+        customGlyphSequence: customGlyphs.length >= 3 ? customGlyphs : undefined,
+        glyphCount: customGlyphs.length >= 3 ? customGlyphs.length : 6,
       });
       const data = await response.json();
       return { ...data, passphrase };
@@ -335,10 +261,6 @@ export default function SecretCompose() {
               className="min-h-[120px] resize-none"
               data-testid="input-secret-message"
             />
-            <SymbolPicker
-              symbolSets={symbolSets}
-              onInsert={(symbol) => setMessage(prev => prev + symbol)}
-            />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -455,7 +377,10 @@ export default function SecretCompose() {
               >
                 <span className="flex items-center gap-2">
                   <Palette className="w-4 h-4" />
-                  Customize Glyph Appearance
+                  Create Custom Glyph
+                  {customGlyphs.length > 0 && (
+                    <span className="text-muted-foreground">({customGlyphs.length}/12)</span>
+                  )}
                 </span>
                 {customizationOpen ? (
                   <ChevronUp className="w-4 h-4" />
@@ -470,67 +395,95 @@ export default function SecretCompose() {
                 animate={{ opacity: 1 }}
                 className="mt-4 space-y-4 p-4 border rounded-lg bg-muted/30"
               >
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label>Symbol Set</Label>
-                    <Select value={selectedSymbolSet} onValueChange={setSelectedSymbolSet}>
-                      <SelectTrigger data-testid="select-symbol-set">
-                        <SelectValue placeholder="Default" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {symbolSets.map((set) => (
-                          <SelectItem key={set.id} value={set.id}>
-                            <span className="flex items-center gap-2">
-                              <span className="text-lg">{set.symbols?.[0]}</span>
-                              {set.name}
-                            </span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {selectedSet && (
-                      <p className="text-xs text-muted-foreground">
-                        {selectedSet.symbolCount} symbols available
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="glyphCount">Glyph Count</Label>
-                    <Input
-                      id="glyphCount"
-                      type="number"
-                      min={3}
-                      max={12}
-                      value={glyphCount}
-                      onChange={(e) => setGlyphCount(parseInt(e.target.value) || 6)}
-                      data-testid="input-glyph-count"
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      More glyphs = more unique combinations
-                    </p>
-                  </div>
+                <div className="space-y-2">
+                  <Label>Symbol Set</Label>
+                  <Select value={selectedSymbolSet} onValueChange={(v) => {
+                    setSelectedSymbolSet(v);
+                    setCustomGlyphs([]);
+                  }}>
+                    <SelectTrigger data-testid="select-symbol-set">
+                      <SelectValue placeholder="Select a symbol set" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {symbolSets.map((set) => (
+                        <SelectItem key={set.id} value={set.id}>
+                          <span className="flex items-center gap-2">
+                            <span>{set.symbols?.[0]}</span>
+                            {set.name}
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
-                {previewGlyphs.length > 0 && (
-                  <div className="space-y-2 pt-2">
-                    <Label className="flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-primary" />
-                      Preview
-                    </Label>
+                {customGlyphs.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label className="flex items-center gap-2">
+                        <Sparkles className="w-4 h-4 text-primary" />
+                        Your Custom Glyph
+                      </Label>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={clearGlyphs}
+                        data-testid="button-clear-glyphs"
+                      >
+                        <RotateCcw className="w-4 h-4 mr-1" />
+                        Clear
+                      </Button>
+                    </div>
                     <div className="flex justify-center py-3 px-2 bg-background rounded-lg border">
-                      <GlyphDisplay 
-                        glyphs={previewGlyphs} 
-                        script={selectedSet?.script || "latin"}
-                        size="md"
-                        animated={false}
-                        data-testid="glyph-preview"
-                      />
+                      <div className="flex flex-wrap justify-center gap-1">
+                        {customGlyphs.map((glyph, idx) => (
+                          <Button
+                            key={idx}
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => removeGlyph(idx)}
+                            title="Click to remove"
+                            data-testid={`button-remove-glyph-${idx}`}
+                          >
+                            {glyph}
+                            <X className="w-3 h-3 ml-1" />
+                          </Button>
+                        ))}
+                      </div>
                     </div>
                     <p className="text-xs text-muted-foreground text-center">
-                      Your secret will display similar glyphs from the {selectedSet?.name || "selected"} set
+                      Click a symbol above to remove it. Need at least 3 symbols.
                     </p>
                   </div>
+                )}
+
+                {selectedSet && (
+                  <div className="space-y-2">
+                    <Label>Click symbols to add to your glyph ({customGlyphs.length}/12)</Label>
+                    <ScrollArea className="h-48 border rounded-lg bg-background">
+                      <div className="grid grid-cols-8 gap-1 p-2">
+                        {selectedSet.symbols.slice(0, 64).map((symbol, idx) => (
+                          <Button
+                            key={idx}
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => addGlyph(symbol)}
+                            disabled={customGlyphs.length >= 12}
+                            title={symbol}
+                            data-testid={`button-add-symbol-${idx}`}
+                          >
+                            {symbol}
+                          </Button>
+                        ))}
+                      </div>
+                    </ScrollArea>
+                  </div>
+                )}
+
+                {!selectedSet && (
+                  <p className="text-sm text-muted-foreground text-center py-4">
+                    Select a symbol set above to start building your custom glyph
+                  </p>
                 )}
               </motion.div>
             </CollapsibleContent>

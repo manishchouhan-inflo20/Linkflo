@@ -226,11 +226,12 @@ export const encodeSecretSchema = z.object({
   encryptedPayload: z.string(),
   accessMode: z.enum(["public", "designated", "individual"]),
   recipients: z.array(z.any()).optional(),
-  ttl: z.number().min(60).max(2592000).optional(),
+  ttl: z.number().min(60).max(31536000).optional(),
   destructMode: z.enum(["view", "time"]).optional(),
   maxViews: z.number().min(1).max(100).optional(),
   symbolSetId: z.string().optional(),
   glyphCount: z.number().min(3).max(12).optional(),
+  customGlyphSequence: z.array(z.string()).min(3).max(12).optional(),
 });
 
 export const decodeSecretSchema = z.object({

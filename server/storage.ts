@@ -294,7 +294,7 @@ class DatabaseStorage implements IStorage {
     }
 
     const glyphCount = input.glyphCount || 6;
-    const glyphSequence = encodeUrlToGlyphs(input.encryptedPayload, symbolSet.symbols, glyphCount);
+    const glyphSequence = input.customGlyphSequence || encodeUrlToGlyphs(input.encryptedPayload, symbolSet.symbols, glyphCount);
     const shortCode = generateShortCode();
     
     const ttl = input.ttl || 3600;

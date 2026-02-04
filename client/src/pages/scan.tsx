@@ -338,7 +338,7 @@ export default function ScanPage() {
 
               <div className="space-y-2">
                 <Label>Current Sequence ({glyphInput.length} glyphs)</Label>
-                <div className="min-h-[100px] p-4 rounded-lg border bg-muted/30 flex flex-wrap gap-2 items-start">
+                <div className="min-h-[100px] p-4 rounded-lg border bg-muted/30 flex flex-wrap gap-2 justify-center items-center">
                   <AnimatePresence>
                     {glyphInput.length === 0 ? (
                       <p className="text-sm text-muted-foreground w-full text-center py-4">

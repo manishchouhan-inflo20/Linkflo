@@ -15,7 +15,8 @@ import { GlyphDisplay } from "@/components/glyph-display";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Copy, Check, Loader2, Link2, Sparkles, RefreshCw, CheckCircle2, AlertCircle } from "lucide-react";
+import { Copy, Check, Loader2, Link2, Sparkles, RefreshCw, CheckCircle2, AlertCircle, ShieldAlert } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import type { SymbolSet, GlyphRecord } from "@shared/schema";
 
 const formSchema = z.object({
@@ -26,11 +27,17 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
+interface SecurityError {
+  message: string;
+  threats: string[];
+}
+
 export default function GeneratePage() {
   const { toast } = useToast();
   const [result, setResult] = useState<GlyphRecord | null>(null);
   const [copied, setCopied] = useState(false);
   const [showDescriptions, setShowDescriptions] = useState(true);
+  const [securityError, setSecurityError] = useState<SecurityError | null>(null);
 
   const { data: symbolSets = [], isLoading: loadingSets } = useQuery<SymbolSet[]>({
     queryKey: ["/api/symbol-sets"],
@@ -53,22 +60,36 @@ export default function GeneratePage() {
         symbolSetId: values.symbolSetId || undefined,
         glyphCount: values.glyphCount,
       });
-      return response.json();
+      const data = await response.json();
+      if (!response.ok) {
+        if (data.securityError) {
+          throw { securityError: true, message: data.message, threats: data.threats };
+        }
+        throw new Error(data.message || "Failed to encode URL");
+      }
+      return data;
     },
     onSuccess: (data: GlyphRecord) => {
       setResult(data);
+      setSecurityError(null);
       queryClient.invalidateQueries({ queryKey: ["/api/my-glyphs"] });
       toast({
         title: "Glyph Created!",
         description: "Your URL has been transformed into a beautiful glyph sequence.",
       });
     },
-    onError: (error: Error) => {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to create glyph",
-        variant: "destructive",
-      });
+    onError: (error: any) => {
+      if (error.securityError) {
+        setSecurityError({ message: error.message, threats: error.threats || [] });
+        setResult(null);
+      } else {
+        setSecurityError(null);
+        toast({
+          title: "Error",
+          description: error.message || "Failed to create glyph",
+          variant: "destructive",
+        });
+      }
     },
   });
 
@@ -263,7 +284,38 @@ export default function GeneratePage() {
             </CardHeader>
             <CardContent className="min-h-[300px] flex flex-col items-center justify-center">
               <AnimatePresence mode="wait">
-                {result ? (
+                {securityError ? (
+                  <motion.div
+                    key="security-error"
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    className="w-full"
+                  >
+                    <Alert variant="destructive" className="text-left" data-testid="alert-security">
+                      <ShieldAlert className="h-5 w-5" />
+                      <AlertTitle className="ml-2">URL Blocked for Security Reasons</AlertTitle>
+                      <AlertDescription className="ml-2 mt-2">
+                        <p className="mb-3">
+                          This URL failed our security checks and cannot be shortened to protect users from potential threats.
+                        </p>
+                        {securityError.threats.length > 0 && (
+                          <div className="space-y-1">
+                            <p className="font-medium text-sm">Detected issues:</p>
+                            <ul className="list-disc list-inside text-sm space-y-1">
+                              {securityError.threats.map((threat, i) => (
+                                <li key={i}>{threat}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        <p className="mt-3 text-sm text-muted-foreground">
+                          If you believe this is a mistake, please verify the URL is legitimate and try again.
+                        </p>
+                      </AlertDescription>
+                    </Alert>
+                  </motion.div>
+                ) : result ? (
                   <motion.div
                     key="result"
                     initial={{ opacity: 0, scale: 0.9 }}

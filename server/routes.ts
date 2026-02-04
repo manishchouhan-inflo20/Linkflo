@@ -4,6 +4,7 @@ import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integra
 import { storage } from "./storage";
 import { encodeUrlSchema, decodeGlyphSchema, insertSymbolSetSchema, insertInflotypeSchema } from "@shared/schema";
 import { ZodError } from "zod";
+import { checkUrlSecurity } from "./lib/urlSecurity";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -207,6 +208,16 @@ export async function registerRoutes(
     try {
       const input = encodeUrlSchema.parse(req.body);
       const userId = req.user?.claims?.sub;
+      
+      // Check URL security before encoding
+      const securityCheck = await checkUrlSecurity(input.url);
+      if (!securityCheck.safe) {
+        return res.status(400).json({ 
+          message: "URL blocked for security reasons",
+          threats: securityCheck.threats,
+          securityError: true
+        });
+      }
       
       const result = await storage.encodeUrl({
         ...input,

@@ -17,6 +17,84 @@ import { ConsentGate } from "@/components/consent-gate";
 import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ScrollArea } from "@/components/ui/scroll-area";
+
+interface SymbolPickerProps {
+  symbolSets: SymbolSet[];
+  onInsert: (symbol: string) => void;
+}
+
+function SymbolPicker({ symbolSets, onInsert }: SymbolPickerProps) {
+  const [open, setOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<string>("");
+
+  const sortedSets = useMemo(() => {
+    return [...symbolSets].sort((a, b) => {
+      if (a.isDefault && !b.isDefault) return -1;
+      if (!a.isDefault && b.isDefault) return 1;
+      return a.name.localeCompare(b.name);
+    });
+  }, [symbolSets]);
+
+  const handleSymbolClick = (symbol: string) => {
+    onInsert(symbol);
+  };
+
+  if (symbolSets.length === 0) return null;
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-2"
+          data-testid="button-symbol-picker"
+        >
+          <Sparkles className="w-4 h-4" />
+          Insert Symbol
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-80 p-0" align="start">
+        <div className="border-b px-3 pt-3 pb-2">
+          <h4 className="font-medium text-sm mb-2">Choose a symbol to insert</h4>
+          <Select value={activeTab || sortedSets[0]?.id} onValueChange={setActiveTab}>
+            <SelectTrigger data-testid="select-picker-symbol-set">
+              <SelectValue placeholder="Select a set" />
+            </SelectTrigger>
+            <SelectContent>
+              {sortedSets.map((set) => (
+                <SelectItem key={set.id} value={set.id}>
+                  <span className="flex items-center gap-2">
+                    <span>{set.symbols?.[0]}</span>
+                    {set.name}
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <ScrollArea className="h-48 p-3">
+          <div className="grid grid-cols-8 gap-1">
+            {(sortedSets.find(s => s.id === (activeTab || sortedSets[0]?.id))?.symbols || []).slice(0, 64).map((symbol, idx) => (
+              <Button
+                key={idx}
+                variant="ghost"
+                size="icon"
+                onClick={() => handleSymbolClick(symbol)}
+                title={symbol}
+                data-testid={`button-symbol-${idx}`}
+              >
+                {symbol}
+              </Button>
+            ))}
+          </div>
+        </ScrollArea>
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 export default function SecretCompose() {
   const { user } = useAuth();
@@ -24,8 +102,8 @@ export default function SecretCompose() {
   
   const [message, setMessage] = useState("");
   const [accessMode, setAccessMode] = useState<"public" | "designated" | "individual">("public");
-  const [destructMode, setDestructMode] = useState<"time" | "view">("view");
-  const [ttl, setTtl] = useState(3600);
+  const [destructMode, setDestructMode] = useState<"time" | "view">("time");
+  const [ttl, setTtl] = useState(31536000);
   const [maxViews, setMaxViews] = useState(1);
   const [selectedSymbolSet, setSelectedSymbolSet] = useState<string>("");
   const [glyphCount, setGlyphCount] = useState(6);
@@ -257,6 +335,10 @@ export default function SecretCompose() {
               className="min-h-[120px] resize-none"
               data-testid="input-secret-message"
             />
+            <SymbolPicker
+              symbolSets={symbolSets}
+              onInsert={(symbol) => setMessage(prev => prev + symbol)}
+            />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -350,12 +432,11 @@ export default function SecretCompose() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="300">5 minutes</SelectItem>
-                    <SelectItem value="900">15 minutes</SelectItem>
                     <SelectItem value="3600">1 hour</SelectItem>
                     <SelectItem value="86400">24 hours</SelectItem>
                     <SelectItem value="604800">7 days</SelectItem>
                     <SelectItem value="2592000">30 days</SelectItem>
+                    <SelectItem value="31536000">1 year</SelectItem>
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">
@@ -485,5 +566,6 @@ function formatTtl(seconds: number): string {
   if (seconds < 60) return `${seconds} seconds`;
   if (seconds < 3600) return `${Math.round(seconds / 60)} minutes`;
   if (seconds < 86400) return `${Math.round(seconds / 3600)} hours`;
+  if (seconds >= 31536000) return `${Math.round(seconds / 31536000)} year${Math.round(seconds / 31536000) > 1 ? 's' : ''}`;
   return `${Math.round(seconds / 86400)} days`;
 }

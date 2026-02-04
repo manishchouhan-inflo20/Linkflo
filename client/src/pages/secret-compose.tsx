@@ -13,6 +13,7 @@ import { encryptMessage } from "@/lib/crypto";
 import { Lock, Eye, Clock, Users, Share2, Copy, Check, AlertTriangle } from "lucide-react";
 import type { SymbolSet } from "@shared/schema";
 import { GlyphDisplay } from "@/components/glyph-display";
+import { ConsentGate } from "@/components/consent-gate";
 import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -212,17 +213,18 @@ export default function SecretCompose() {
   }
 
   return (
-    <div className="container max-w-2xl mx-auto px-4 py-8">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Lock className="w-5 h-5" />
-            Create Secret Message
-          </CardTitle>
-          <CardDescription>
-            End-to-end encrypted messaging with self-destruct capabilities
-          </CardDescription>
-        </CardHeader>
+    <ConsentGate feature="secret messaging">
+      <div className="container max-w-2xl mx-auto px-4 py-8">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Lock className="w-5 h-5" />
+              Create Secret Message
+            </CardTitle>
+            <CardDescription>
+              End-to-end encrypted messaging with self-destruct capabilities
+            </CardDescription>
+          </CardHeader>
         <CardContent className="space-y-6">
           <div className="space-y-2">
             <Label htmlFor="message">Secret Message</Label>
@@ -392,9 +394,10 @@ export default function SecretCompose() {
               </span>
             )}
           </Button>
-        </CardContent>
-      </Card>
-    </div>
+          </CardContent>
+        </Card>
+      </div>
+    </ConsentGate>
   );
 }
 

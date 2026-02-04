@@ -18,7 +18,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { LogOut, User, Sparkles, QrCode, ScanLine, LayoutGrid, Palette, Menu, Lock } from "lucide-react";
+import { LogOut, User, Sparkles, QrCode, ScanLine, LayoutGrid, Palette, Menu, Lock, Scale } from "lucide-react";
 
 export function Header() {
   const { user, isAuthenticated, logout, isLoading } = useAuth();
@@ -136,6 +136,12 @@ export function Header() {
                   <Link href="/my-secrets" className="cursor-pointer" data-testid="menu-my-secrets">
                     <Lock className="mr-2 h-4 w-4" />
                     My Secrets
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/legal" className="cursor-pointer" data-testid="menu-legal">
+                    <Scale className="mr-2 h-4 w-4" />
+                    Legal
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />

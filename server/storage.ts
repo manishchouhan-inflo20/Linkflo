@@ -8,6 +8,7 @@ import {
   blockchainBatches,
   secretGlyphs,
   userKeys,
+  userConsents,
   type InsertSymbolSet,
   type SymbolSet,
   type InsertInflotype,
@@ -23,6 +24,8 @@ import {
   type InsertUserKey,
   type UserKey,
   type EncodeSecretInput,
+  type InsertUserConsent,
+  type UserConsent,
 } from "@shared/schema";
 import { detectScript, generateShortCode, encodeUrlToGlyphs, findGlyphMatch } from "./lib/encoding";
 
@@ -69,6 +72,10 @@ export interface IStorage {
   getUserKeys(userId: string): Promise<UserKey[]>;
   createUserKey(data: InsertUserKey): Promise<UserKey>;
   deleteUserKey(id: string, userId: string): Promise<boolean>;
+  
+  // User Consents
+  getUserConsent(userId: string): Promise<UserConsent | undefined>;
+  upsertUserConsent(data: InsertUserConsent): Promise<UserConsent>;
 }
 
 class DatabaseStorage implements IStorage {
@@ -382,6 +389,30 @@ class DatabaseStorage implements IStorage {
       .where(and(eq(userKeys.id, id), eq(userKeys.userId, userId)))
       .returning();
     return result.length > 0;
+  }
+
+  // User Consents
+  async getUserConsent(userId: string): Promise<UserConsent | undefined> {
+    const [consent] = await db.select().from(userConsents)
+      .where(eq(userConsents.userId, userId));
+    return consent;
+  }
+
+  async upsertUserConsent(data: InsertUserConsent): Promise<UserConsent> {
+    const existing = await this.getUserConsent(data.userId);
+    if (existing) {
+      const [updated] = await db.update(userConsents)
+        .set({
+          disclaimerVersion: data.disclaimerVersion,
+          privacyVersion: data.privacyVersion,
+          updatedAt: new Date(),
+        })
+        .where(eq(userConsents.userId, data.userId))
+        .returning();
+      return updated;
+    }
+    const [consent] = await db.insert(userConsents).values(data).returning();
+    return consent;
   }
 }
 

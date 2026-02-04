@@ -5,6 +5,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Header } from "@/components/header";
+import { Footer } from "@/components/footer";
+import { ConsentBanner } from "@/components/consent-banner";
 import LandingPage from "@/pages/landing";
 import GeneratePage from "@/pages/generate";
 import ScanPage from "@/pages/scan";
@@ -15,6 +17,7 @@ import RedirectPage from "@/pages/redirect";
 import SecretComposePage from "@/pages/secret-compose";
 import SecretViewPage from "@/pages/secret-view";
 import MySecretsPage from "@/pages/my-secrets";
+import LegalIndex, { DisclaimerPage, PrivacyPage } from "@/pages/legal";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -29,6 +32,9 @@ function Router() {
       <Route path="/secret" component={SecretComposePage} />
       <Route path="/secret/:shortCode" component={SecretViewPage} />
       <Route path="/my-secrets" component={MySecretsPage} />
+      <Route path="/legal" component={LegalIndex} />
+      <Route path="/legal/disclaimer" component={DisclaimerPage} />
+      <Route path="/legal/privacy" component={PrivacyPage} />
       <Route path="/r/:shortCode" component={RedirectPage} />
       <Route component={NotFound} />
     </Switch>
@@ -40,12 +46,14 @@ function App() {
     <ThemeProvider defaultTheme="system" storageKey="linkflo-theme">
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
-          <div className="min-h-screen bg-background">
+          <div className="min-h-screen bg-background flex flex-col">
             <Header />
-            <main>
+            <main className="flex-1">
               <Router />
             </main>
+            <Footer />
           </div>
+          <ConsentBanner />
           <Toaster />
         </TooltipProvider>
       </QueryClientProvider>

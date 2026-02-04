@@ -451,5 +451,39 @@ export async function registerRoutes(
     }
   });
 
+  // ===== User Consent API =====
+
+  // Get user consent status (authenticated)
+  app.get("/api/consent", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const consent = await storage.getUserConsent(userId);
+      res.json(consent || { hasConsented: false });
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
+  // Save user consent (authenticated)
+  app.post("/api/consent", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { disclaimerVersion, privacyVersion } = req.body;
+      
+      if (!disclaimerVersion || !privacyVersion) {
+        return res.status(400).json({ message: "Missing version information" });
+      }
+      
+      const consent = await storage.upsertUserConsent({
+        userId,
+        disclaimerVersion,
+        privacyVersion,
+      });
+      res.status(201).json(consent);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
   return httpServer;
 }

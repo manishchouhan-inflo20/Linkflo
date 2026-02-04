@@ -187,6 +187,27 @@ export const insertUserKeySchema = createInsertSchema(userKeys).omit({
 export type InsertUserKey = z.infer<typeof insertUserKeySchema>;
 export type UserKey = typeof userKeys.$inferSelect;
 
+// User Consents - Track legal acknowledgments
+export const userConsents = pgTable("user_consents", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull().unique(),
+  disclaimerVersion: varchar("disclaimer_version", { length: 20 }).notNull(),
+  privacyVersion: varchar("privacy_version", { length: 20 }).notNull(),
+  consentedAt: timestamp("consented_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_user_consents_user_id").on(table.userId),
+]);
+
+export const insertUserConsentSchema = createInsertSchema(userConsents).omit({
+  id: true,
+  consentedAt: true,
+  updatedAt: true,
+});
+
+export type InsertUserConsent = z.infer<typeof insertUserConsentSchema>;
+export type UserConsent = typeof userConsents.$inferSelect;
+
 // Validation schemas for API requests
 export const encodeUrlSchema = z.object({
   url: z.string().url(),

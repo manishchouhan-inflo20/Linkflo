@@ -12,6 +12,7 @@ import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { GlyphDisplay } from "@/components/glyph-display";
+import { ConsentGate } from "@/components/consent-gate";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -111,18 +112,19 @@ export default function GeneratePage() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-4xl">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
-        <div className="text-center mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold mb-2">Generate Glyph</h1>
-          <p className="text-muted-foreground">
-            Transform any URL into a beautiful, scannable glyph sequence
-          </p>
-        </div>
+    <ConsentGate feature="URL shortening">
+      <div className="container mx-auto px-4 py-8 max-w-4xl">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+        >
+          <div className="text-center mb-8">
+            <h1 className="text-3xl md:text-4xl font-bold mb-2">Generate Glyph</h1>
+            <p className="text-muted-foreground">
+              Transform any URL into a beautiful, scannable glyph sequence
+            </p>
+          </div>
 
         <div className="grid md:grid-cols-2 gap-6">
           <Card>
@@ -402,7 +404,8 @@ export default function GeneratePage() {
             </CardContent>
           </Card>
         </div>
-      </motion.div>
-    </div>
+        </motion.div>
+      </div>
+    </ConsentGate>
   );
 }

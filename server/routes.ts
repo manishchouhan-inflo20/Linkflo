@@ -135,6 +135,10 @@ export async function registerRoutes(
             if (!replacementSet) {
               return res.status(400).json({ message: "Replacement symbol set not found" });
             }
+            // Only allow replacement with public/default sets or sets owned by the same user
+            if (!replacementSet.isPublic && !replacementSet.isDefault && replacementSet.createdBy !== userId) {
+              return res.status(403).json({ message: "Cannot replace with a private symbol set you don't own" });
+            }
             await storage.replaceGlyphsSymbolSet(id, replaceWithId as string);
             break;
           default:

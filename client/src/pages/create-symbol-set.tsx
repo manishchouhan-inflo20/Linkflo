@@ -13,11 +13,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogDescription,
+  DialogFooter
+} from "@/components/ui/dialog";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
-import { Loader2, Plus, X, Palette, Sparkles, Pencil, AlertTriangle, Hash, Calendar, ChevronDown } from "lucide-react";
-import type { SymbolSet } from "@shared/schema";
+import { Loader2, Plus, X, Palette, Sparkles, Pencil, AlertTriangle, Hash, Calendar, ChevronDown, Trash2, RefreshCw, Ban } from "lucide-react";
+import type { SymbolSet, GlyphRecord } from "@shared/schema";
 
 const formSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters").max(50, "Name must be less than 50 characters"),
@@ -44,6 +54,11 @@ const SCRIPT_OPTIONS = [
   { value: "symbols", label: "Symbols (Shapes, Arrows, etc.)" },
 ];
 
+interface AffectedGlyphsResponse {
+  count: number;
+  glyphs: GlyphRecord[];
+}
+
 export default function CreateSymbolSetPage() {
   const { toast } = useToast();
   const [, navigate] = useLocation();
@@ -51,6 +66,12 @@ export default function CreateSymbolSetPage() {
   const [parsedSymbols, setParsedSymbols] = useState<string[]>([]);
   const [isEditingCodeword, setIsEditingCodeword] = useState(false);
   const [expandedSets, setExpandedSets] = useState<Set<string>>(new Set());
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [setToDelete, setSetToDelete] = useState<SymbolSet | null>(null);
+  const [affectedGlyphs, setAffectedGlyphs] = useState<AffectedGlyphsResponse | null>(null);
+  const [deleteAction, setDeleteAction] = useState<'delete' | 'deactivate' | 'replace'>('deactivate');
+  const [replacementSetId, setReplacementSetId] = useState<string>('');
+  const [checkingAffected, setCheckingAffected] = useState(false);
 
   const toggleSetExpanded = (id: string) => {
     setExpandedSets(prev => {
@@ -69,7 +90,78 @@ export default function CreateSymbolSetPage() {
     enabled: !!user,
   });
 
+  const { data: allSets = [] } = useQuery<SymbolSet[]>({
+    queryKey: ["/api/symbol-sets"],
+  });
+
   const existingCodeword = mySets.length > 0 ? mySets[0].codeword : null;
+
+  // Function to initiate delete - checks for affected glyphs first
+  const initiateDelete = async (set: SymbolSet) => {
+    setSetToDelete(set);
+    setCheckingAffected(true);
+    setDeleteDialogOpen(true);
+    setDeleteAction('deactivate');
+    setReplacementSetId('');
+    
+    try {
+      const response = await apiRequest("GET", `/api/symbol-sets/${set.id}/affected-glyphs`);
+      const data = await response.json();
+      setAffectedGlyphs(data);
+    } catch (error) {
+      setAffectedGlyphs({ count: 0, glyphs: [] });
+    } finally {
+      setCheckingAffected(false);
+    }
+  };
+
+  const deleteMutation = useMutation({
+    mutationFn: async () => {
+      if (!setToDelete) return;
+      
+      let url = `/api/symbol-sets/${setToDelete.id}`;
+      const params = new URLSearchParams();
+      
+      if (affectedGlyphs && affectedGlyphs.count > 0) {
+        params.set('action', deleteAction);
+        if (deleteAction === 'replace' && replacementSetId) {
+          params.set('replaceWithId', replacementSetId);
+        }
+      }
+      
+      if (params.toString()) {
+        url += `?${params.toString()}`;
+      }
+      
+      const response = await apiRequest("DELETE", url);
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to delete symbol set");
+      }
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/symbol-sets"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/my-symbol-sets"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/my-glyphs"] });
+      setDeleteDialogOpen(false);
+      setSetToDelete(null);
+      setAffectedGlyphs(null);
+      toast({
+        title: "Symbol Set Deleted",
+        description: data.affectedGlyphs > 0 
+          ? `Symbol set deleted. ${data.affectedGlyphs} glyph(s) were ${deleteAction === 'delete' ? 'deleted' : deleteAction === 'deactivate' ? 'deactivated' : 'updated'}.`
+          : "Symbol set deleted successfully.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -357,6 +449,22 @@ export default function CreateSymbolSetPage() {
                                       </Badge>
                                     ))}
                                   </div>
+                                  <div className="pt-2 border-t">
+                                    <Button
+                                      type="button"
+                                      variant="destructive"
+                                      size="sm"
+                                      className="gap-2"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        initiateDelete(set);
+                                      }}
+                                      data-testid={`button-delete-${set.id}`}
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                      Delete Symbol Set
+                                    </Button>
+                                  </div>
                                 </div>
                               </motion.div>
                             )}
@@ -521,6 +629,149 @@ export default function CreateSymbolSetPage() {
             </Card>
           </form>
         </Form>
+
+        {/* Delete Confirmation Dialog */}
+        <Dialog open={deleteDialogOpen} onOpenChange={(open) => {
+          if (!open) {
+            setDeleteDialogOpen(false);
+            setSetToDelete(null);
+            setAffectedGlyphs(null);
+          }
+        }}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <AlertTriangle className="w-5 h-5 text-destructive" />
+                Delete Symbol Set
+              </DialogTitle>
+              <DialogDescription>
+                {setToDelete && `Are you sure you want to delete "${setToDelete.name}"?`}
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4 py-4">
+              {checkingAffected ? (
+                <div className="flex items-center justify-center py-4">
+                  <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+                  <span className="ml-2 text-muted-foreground">Checking affected glyphs...</span>
+                </div>
+              ) : affectedGlyphs && affectedGlyphs.count > 0 ? (
+                <>
+                  <Alert variant="destructive">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertDescription>
+                      This symbol set is used by <strong>{affectedGlyphs.count}</strong> glyph(s). 
+                      Choose how to handle them:
+                    </AlertDescription>
+                  </Alert>
+
+                  <RadioGroup 
+                    value={deleteAction} 
+                    onValueChange={(v) => setDeleteAction(v as 'delete' | 'deactivate' | 'replace')}
+                    className="space-y-3"
+                  >
+                    <div className="flex items-start space-x-3 p-3 rounded-lg border hover-elevate">
+                      <RadioGroupItem value="deactivate" id="action-deactivate" className="mt-1" />
+                      <Label htmlFor="action-deactivate" className="cursor-pointer flex-1">
+                        <div className="flex items-center gap-2 font-medium">
+                          <Ban className="w-4 h-4" />
+                          Deactivate Glyphs
+                        </div>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          Keep the glyphs but mark them as inactive. They won't resolve until reactivated.
+                        </p>
+                      </Label>
+                    </div>
+
+                    <div className="flex items-start space-x-3 p-3 rounded-lg border hover-elevate">
+                      <RadioGroupItem value="replace" id="action-replace" className="mt-1" />
+                      <Label htmlFor="action-replace" className="cursor-pointer flex-1">
+                        <div className="flex items-center gap-2 font-medium">
+                          <RefreshCw className="w-4 h-4" />
+                          Replace Symbol Set
+                        </div>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          Transfer affected glyphs to a different symbol set.
+                        </p>
+                      </Label>
+                    </div>
+
+                    {deleteAction === 'replace' && (
+                      <div className="ml-7 space-y-2">
+                        <Label>Select replacement symbol set:</Label>
+                        <Select value={replacementSetId} onValueChange={setReplacementSetId}>
+                          <SelectTrigger data-testid="select-replacement-set">
+                            <SelectValue placeholder="Choose a symbol set" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {allSets
+                              .filter(s => s.id !== setToDelete?.id && (s.isPublic || s.isDefault))
+                              .map((s) => (
+                                <SelectItem key={s.id} value={s.id}>
+                                  {s.name} ({s.symbolCount} symbols)
+                                </SelectItem>
+                              ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+
+                    <div className="flex items-start space-x-3 p-3 rounded-lg border hover-elevate border-destructive/50">
+                      <RadioGroupItem value="delete" id="action-delete" className="mt-1" />
+                      <Label htmlFor="action-delete" className="cursor-pointer flex-1">
+                        <div className="flex items-center gap-2 font-medium text-destructive">
+                          <Trash2 className="w-4 h-4" />
+                          Delete Glyphs
+                        </div>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          Permanently delete all {affectedGlyphs.count} affected glyph(s). This cannot be undone.
+                        </p>
+                      </Label>
+                    </div>
+                  </RadioGroup>
+                </>
+              ) : (
+                <p className="text-muted-foreground">
+                  No glyphs are using this symbol set. It can be safely deleted.
+                </p>
+              )}
+            </div>
+
+            <DialogFooter className="gap-2 sm:gap-0">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setDeleteDialogOpen(false);
+                  setSetToDelete(null);
+                  setAffectedGlyphs(null);
+                }}
+                disabled={deleteMutation.isPending}
+                data-testid="button-cancel-delete"
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={() => deleteMutation.mutate()}
+                disabled={
+                  deleteMutation.isPending || 
+                  checkingAffected || 
+                  (deleteAction === 'replace' && !replacementSetId)
+                }
+                data-testid="button-confirm-delete"
+              >
+                {deleteMutation.isPending ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                    Deleting...
+                  </>
+                ) : (
+                  "Delete Symbol Set"
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </motion.div>
     </div>
   );

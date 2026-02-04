@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { type Server } from "http";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 import { storage } from "./storage";
-import { encodeUrlSchema, decodeGlyphSchema, insertSymbolSetSchema, insertInflotypeSchema } from "@shared/schema";
+import { encodeUrlSchema, decodeGlyphSchema, insertSymbolSetSchema, insertInflotypeSchema, encodeSecretSchema, decodeSecretSchema, insertUserKeySchema } from "@shared/schema";
 import { ZodError } from "zod";
 import { checkUrlSecurity } from "./lib/urlSecurity";
 
@@ -309,6 +309,143 @@ export async function registerRoutes(
     try {
       const sets = await storage.getDefaultSymbolSets();
       res.json(sets);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
+  // ===== Secret Glyphs API =====
+
+  // Create a secret glyph (authenticated)
+  app.post("/api/secrets/encode", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const input = encodeSecretSchema.parse(req.body);
+      const secret = await storage.createSecretGlyph({ ...input, userId });
+      res.status(201).json(secret);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
+  // Get user's secrets (authenticated)
+  app.get("/api/secrets/mine", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const secrets = await storage.getUserSecrets(userId);
+      res.json(secrets);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
+  // View/decode a secret by short code (public)
+  app.get("/api/secrets/:shortCode", async (req, res) => {
+    try {
+      const secret = await storage.getSecretByShortCode(req.params.shortCode);
+      
+      if (!secret) {
+        return res.status(404).json({ message: "Secret not found" });
+      }
+      
+      // Check if destroyed
+      if (secret.isDestroyed) {
+        return res.status(410).json({ message: "This secret has been destroyed" });
+      }
+      
+      // Check if expired
+      if (secret.expiresAt && new Date() > new Date(secret.expiresAt)) {
+        await storage.destroySecret(secret.id);
+        return res.status(410).json({ message: "This secret has expired" });
+      }
+      
+      // For view-based destruction, check max views
+      if (secret.destructMode === "view") {
+        const currentViews = secret.viewCount || 0;
+        const maxViews = secret.maxViews || 1;
+        
+        if (currentViews >= maxViews) {
+          await storage.destroySecret(secret.id);
+          return res.status(410).json({ message: "This secret has been viewed the maximum number of times" });
+        }
+        
+        // Increment view count
+        await storage.incrementSecretViewCount(secret.id);
+        
+        // If this is the last view, destroy after returning
+        if (currentViews + 1 >= maxViews) {
+          // We'll still return the secret this time, but mark for destruction
+          setTimeout(async () => {
+            await storage.destroySecret(secret.id);
+          }, 100);
+        }
+      }
+      
+      // Return the secret payload
+      res.json({
+        encryptedPayload: secret.encryptedPayload,
+        accessMode: secret.accessMode,
+        recipients: secret.recipients,
+        glyphSequence: secret.glyphSequence,
+        viewCount: (secret.viewCount || 0) + 1,
+        maxViews: secret.maxViews,
+        destructMode: secret.destructMode,
+        expiresAt: secret.expiresAt,
+        createdAt: secret.createdAt,
+      });
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
+  // Delete a secret (authenticated, owner only)
+  app.delete("/api/secrets/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const deleted = await storage.deleteSecret(req.params.id, userId);
+      if (!deleted) {
+        return res.status(404).json({ message: "Secret not found or not authorized" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
+  // ===== User Keys API =====
+
+  // Get user's public keys (authenticated)
+  app.get("/api/keys/mine", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const keys = await storage.getUserKeys(userId);
+      res.json(keys);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
+  // Save a public key (authenticated)
+  app.post("/api/keys", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = insertUserKeySchema.parse({ ...req.body, userId });
+      const key = await storage.createUserKey(validatedData);
+      res.status(201).json(key);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
+  // Delete a key (authenticated, owner only)
+  app.delete("/api/keys/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const deleted = await storage.deleteUserKey(req.params.id, userId);
+      if (!deleted) {
+        return res.status(404).json({ message: "Key not found or not authorized" });
+      }
+      res.json({ success: true });
     } catch (error) {
       handleError(res, error);
     }

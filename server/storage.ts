@@ -1,11 +1,13 @@
 import { db } from "./db";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, lt } from "drizzle-orm";
 import {
   symbolSets,
   inflotypes,
   glyphRecords,
   languageStats,
   blockchainBatches,
+  secretGlyphs,
+  userKeys,
   type InsertSymbolSet,
   type SymbolSet,
   type InsertInflotype,
@@ -16,6 +18,11 @@ import {
   type LanguageStat,
   type EncodeUrlInput,
   type DecodeGlyphInput,
+  type InsertSecretGlyph,
+  type SecretGlyph,
+  type InsertUserKey,
+  type UserKey,
+  type EncodeSecretInput,
 } from "@shared/schema";
 import { detectScript, generateShortCode, encodeUrlToGlyphs, findGlyphMatch } from "./lib/encoding";
 
@@ -48,6 +55,20 @@ export interface IStorage {
   // Language Stats
   getLanguageStats(): Promise<LanguageStat[]>;
   updateLanguageStat(script: string, success: boolean, confidence: number): Promise<void>;
+  
+  // Secret Glyphs
+  createSecretGlyph(input: EncodeSecretInput & { userId?: string }): Promise<SecretGlyph>;
+  getSecretByShortCode(shortCode: string): Promise<SecretGlyph | undefined>;
+  getUserSecrets(userId: string): Promise<SecretGlyph[]>;
+  incrementSecretViewCount(id: string): Promise<SecretGlyph | undefined>;
+  destroySecret(id: string): Promise<boolean>;
+  deleteSecret(id: string, userId: string): Promise<boolean>;
+  cleanupExpiredSecrets(): Promise<number>;
+  
+  // User Keys
+  getUserKeys(userId: string): Promise<UserKey[]>;
+  createUserKey(data: InsertUserKey): Promise<UserKey>;
+  deleteUserKey(id: string, userId: string): Promise<boolean>;
 }
 
 class DatabaseStorage implements IStorage {
@@ -249,6 +270,118 @@ class DatabaseStorage implements IStorage {
         date: today,
       });
     }
+  }
+
+  // Secret Glyphs
+  async createSecretGlyph(input: EncodeSecretInput & { userId?: string }): Promise<SecretGlyph> {
+    let symbolSet: SymbolSet | undefined;
+    if (input.symbolSetId) {
+      symbolSet = await this.getSymbolSet(input.symbolSetId);
+    } else {
+      const defaults = await this.getDefaultSymbolSets();
+      symbolSet = defaults[0];
+    }
+
+    if (!symbolSet) {
+      throw new Error("No symbol set available");
+    }
+
+    const glyphCount = input.glyphCount || 6;
+    const glyphSequence = encodeUrlToGlyphs(input.encryptedPayload, symbolSet.symbols, glyphCount);
+    const shortCode = generateShortCode();
+    
+    const ttl = input.ttl || 3600;
+    const expiresAt = new Date(Date.now() + ttl * 1000);
+
+    const [secret] = await db.insert(secretGlyphs).values({
+      userId: input.userId,
+      glyphSequence,
+      shortCode,
+      encryptedPayload: input.encryptedPayload,
+      accessMode: input.accessMode,
+      recipients: input.recipients,
+      ttl,
+      destructMode: input.destructMode || "time",
+      maxViews: input.maxViews || 1,
+      symbolSetId: symbolSet.id,
+      expiresAt,
+    }).returning();
+
+    return secret;
+  }
+
+  async getSecretByShortCode(shortCode: string): Promise<SecretGlyph | undefined> {
+    const [secret] = await db.select().from(secretGlyphs)
+      .where(eq(secretGlyphs.shortCode, shortCode));
+    return secret;
+  }
+
+  async getUserSecrets(userId: string): Promise<SecretGlyph[]> {
+    return db.select().from(secretGlyphs)
+      .where(and(
+        eq(secretGlyphs.userId, userId),
+        eq(secretGlyphs.isDestroyed, false)
+      ))
+      .orderBy(desc(secretGlyphs.createdAt));
+  }
+
+  async incrementSecretViewCount(id: string): Promise<SecretGlyph | undefined> {
+    const [secret] = await db.select().from(secretGlyphs).where(eq(secretGlyphs.id, id));
+    if (!secret) return undefined;
+
+    const newViewCount = (secret.viewCount || 0) + 1;
+    const [updated] = await db.update(secretGlyphs)
+      .set({ viewCount: newViewCount })
+      .where(eq(secretGlyphs.id, id))
+      .returning();
+    
+    return updated;
+  }
+
+  async destroySecret(id: string): Promise<boolean> {
+    const result = await db.update(secretGlyphs)
+      .set({ isDestroyed: true })
+      .where(eq(secretGlyphs.id, id))
+      .returning();
+    return result.length > 0;
+  }
+
+  async deleteSecret(id: string, userId: string): Promise<boolean> {
+    const result = await db.delete(secretGlyphs)
+      .where(and(eq(secretGlyphs.id, id), eq(secretGlyphs.userId, userId)))
+      .returning();
+    return result.length > 0;
+  }
+
+  async cleanupExpiredSecrets(): Promise<number> {
+    const now = new Date();
+    const result = await db.update(secretGlyphs)
+      .set({ isDestroyed: true })
+      .where(and(
+        lt(secretGlyphs.expiresAt, now),
+        eq(secretGlyphs.isDestroyed, false)
+      ))
+      .returning();
+    return result.length;
+  }
+
+  // User Keys
+  async getUserKeys(userId: string): Promise<UserKey[]> {
+    return db.select().from(userKeys)
+      .where(eq(userKeys.userId, userId))
+      .orderBy(desc(userKeys.createdAt));
+  }
+
+  async createUserKey(data: InsertUserKey): Promise<UserKey> {
+    const [key] = await db.insert(userKeys).values(data).returning();
+    return key;
+  }
+
+  async deleteUserKey(id: string, userId: string): Promise<boolean> {
+    const result = await db.delete(userKeys)
+      .where(and(eq(userKeys.id, id), eq(userKeys.userId, userId)))
+      .returning();
+    return result.length > 0;
   }
 }
 

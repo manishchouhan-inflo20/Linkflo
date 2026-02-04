@@ -109,6 +109,14 @@ To set this up:
 
 ## Recent Changes
 
+- Feb 2026: Added 22 new symbol sets across 6 categories
+  - Cultural & Historical: Egyptian Hieroglyphs, Norse Runes, Greek Letters, Alchemical Symbols
+  - Nature & Science: Weather Symbols, Chemistry Elements, Biology Symbols
+  - Games & Entertainment: Chess Pieces, Dice & Gaming, Mahjong Tiles, Dominoes
+  - Modern & Tech: Programming Symbols, Currency Symbols, Math Operators, Tech Icons
+  - Food & Lifestyle: Food & Drinks, Sports
+  - Decorative: Flowers & Plants, Hearts & Love, Stars & Sparkles
+
 - Feb 2026: Gaming controller symbol sets and URL security
   - Added Xbox Controller symbol set (64 symbols) - A, B, X, Y, bumpers, triggers, d-pad, combos
   - Added PlayStation Controller symbol set (64 symbols) - Cross, Circle, Square, Triangle, shoulder buttons, combos

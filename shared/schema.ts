@@ -231,7 +231,7 @@ export const encodeSecretSchema = z.object({
   maxViews: z.number().min(1).max(100).optional(),
   symbolSetId: z.string().optional(),
   glyphCount: z.number().min(3).max(12).optional(),
-  customGlyphSequence: z.array(z.string()).min(3).max(12).optional(),
+  customGlyphSequence: z.array(z.string()).min(1).max(12).optional(),
 });
 
 export const decodeSecretSchema = z.object({

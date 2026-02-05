@@ -435,7 +435,7 @@ export default function SecretCompose() {
                         <SelectValue placeholder="Select a symbol set" />
                       </SelectTrigger>
                       <SelectContent>
-                        {symbolSets.map((set) => (
+                        {[...symbolSets].sort((a, b) => a.name.localeCompare(b.name)).map((set) => (
                           <SelectItem key={set.id} value={set.id}>
                             <span className="flex items-center gap-2">
                               <span>{set.symbols?.[0]}</span>

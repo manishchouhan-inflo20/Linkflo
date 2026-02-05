@@ -213,7 +213,7 @@ export default function GeneratePage() {
                             ) : symbolSets.length === 0 ? (
                               <SelectItem value="default">Default (English Words)</SelectItem>
                             ) : (
-                              symbolSets.map((set) => (
+                              [...symbolSets].sort((a, b) => a.name.localeCompare(b.name)).map((set) => (
                                 <SelectItem key={set.id} value={set.id}>
                                   {set.name} ({set.symbolCount} symbols)
                                 </SelectItem>

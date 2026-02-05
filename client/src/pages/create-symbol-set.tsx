@@ -40,18 +40,18 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>;
 
 const SCRIPT_OPTIONS = [
-  { value: "latin", label: "Latin (English, Spanish, etc.)" },
-  { value: "han", label: "Chinese Characters" },
   { value: "arabic", label: "Arabic" },
-  { value: "devanagari", label: "Hindi (Devanagari)" },
+  { value: "han", label: "Chinese Characters" },
+  { value: "emoji", label: "Emoji" },
   { value: "hebrew", label: "Hebrew" },
+  { value: "devanagari", label: "Hindi (Devanagari)" },
   { value: "hiragana", label: "Japanese Hiragana" },
   { value: "katakana", label: "Japanese Katakana" },
   { value: "hangul", label: "Korean Hangul" },
+  { value: "latin", label: "Latin (English, Spanish, etc.)" },
   { value: "cyrillic", label: "Russian (Cyrillic)" },
-  { value: "thai", label: "Thai" },
-  { value: "emoji", label: "Emoji" },
   { value: "symbols", label: "Symbols (Shapes, Arrows, etc.)" },
+  { value: "thai", label: "Thai" },
 ];
 
 interface AffectedGlyphsResponse {
@@ -706,6 +706,7 @@ export default function CreateSymbolSetPage() {
                           <SelectContent>
                             {allSets
                               .filter(s => s.id !== setToDelete?.id && (s.isPublic || s.isDefault))
+                              .sort((a, b) => a.name.localeCompare(b.name))
                               .map((s) => (
                                 <SelectItem key={s.id} value={s.id}>
                                   {s.name} ({s.symbolCount} symbols)

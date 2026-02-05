@@ -536,6 +536,13 @@ export default function SecretCompose() {
             </div>
           </div>
 
+          {!message.trim() && (
+            <p className="text-sm text-amber-600 dark:text-amber-400 flex items-center gap-2" data-testid="validation-message">
+              <span className="text-lg">↑</span>
+              Please enter a secret message above before creating
+            </p>
+          )}
+
           <Button
             onClick={() => createSecretMutation.mutate()}
             disabled={!message.trim() || createSecretMutation.isPending}

@@ -26,8 +26,8 @@ export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navItems = [
-    { href: "/generate", label: "Generate", icon: QrCode },
     { href: "/secret", label: "Secrets", icon: Lock },
+    { href: "/generate", label: "Generate", icon: QrCode },
     { href: "/my-glyphs", label: "My Glyphs", icon: LayoutGrid },
   ];
 

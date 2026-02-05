@@ -407,10 +407,10 @@ export default function ScanPage() {
                               variant="outline"
                               size="sm"
                               onClick={() => addSymbolFromPicker(symbol)}
-                              className={`hover-elevate flex flex-col items-center justify-center ${showPickerNames ? 'w-20 h-16 p-1' : 'w-10 h-10 p-0'}`}
+                              className={`hover-elevate flex flex-col items-center justify-center ${showPickerNames ? 'w-24 h-20 p-1' : 'w-14 h-14 p-0'}`}
                               data-testid={`button-symbol-${idx}`}
                             >
-                              <span className={showPickerNames ? 'text-xl' : 'text-2xl'}>{symbol}</span>
+                              <span className={showPickerNames ? 'text-2xl' : 'text-3xl'}>{symbol}</span>
                               {showPickerNames && (
                                 <span className="text-[9px] text-muted-foreground truncate max-w-full leading-tight">
                                   {getSymbolName(symbol)}

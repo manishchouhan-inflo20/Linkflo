@@ -30,6 +30,7 @@ function Router() {
       <Route path="/my-glyphs" component={MyGlyphsPage} />
       <Route path="/create-symbol-set" component={CreateSymbolSetPage} />
       <Route path="/secret" component={SecretComposePage} />
+      <Route path="/secret/compose" component={SecretComposePage} />
       <Route path="/secret/:shortCode" component={SecretViewPage} />
       <Route path="/my-secrets" component={MySecretsPage} />
       <Route path="/legal" component={LegalIndex} />

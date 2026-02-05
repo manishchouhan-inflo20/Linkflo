@@ -18,6 +18,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Copy, Check, Loader2, Link2, Sparkles, RefreshCw, CheckCircle2, AlertCircle, ShieldAlert } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { GlyphImageShare } from "@/components/glyph-image-share";
 import type { SymbolSet, GlyphRecord } from "@shared/schema";
 
 const formSchema = z.object({
@@ -374,6 +375,11 @@ export default function GeneratePage() {
                     <div className="text-sm text-muted-foreground">
                       <p>Script: {result.script}</p>
                       <p>Original: {result.originalUrl}</p>
+                    </div>
+
+                    <div className="pt-2 border-t">
+                      <Label className="text-sm text-muted-foreground mb-2 block">Share as Image</Label>
+                      <GlyphImageShare glyph={result} siteUrl={window.location.origin} />
                     </div>
 
                     <Button

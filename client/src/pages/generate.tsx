@@ -397,6 +397,7 @@ export default function GeneratePage() {
                     </div>
 
                     <div className="text-sm text-muted-foreground">
+                      <p>Set: {symbolSets.find(s => s.id === result.symbolSetId)?.name || "Default"}</p>
                       <p>Script: {result.script}</p>
                       <p>Original: {result.originalUrl}</p>
                     </div>

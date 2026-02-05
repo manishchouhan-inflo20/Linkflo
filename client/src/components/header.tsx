@@ -26,7 +26,6 @@ export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navItems = [
-    { href: "/scan", label: "Scan", icon: ScanLine },
     { href: "/generate", label: "Generate", icon: QrCode },
     { href: "/secret", label: "Secrets", icon: Lock },
     { href: "/my-glyphs", label: "My Glyphs", icon: LayoutGrid },
@@ -59,6 +58,14 @@ export function Header() {
                 </SheetTitle>
               </SheetHeader>
               <nav className="flex flex-col gap-2 mt-6">
+                <Button
+                  className="w-full justify-start gap-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-bold"
+                  data-testid="mobile-nav-scan"
+                  onClick={() => handleMobileNavClick("/scan")}
+                >
+                  <ScanLine className="h-5 w-5" />
+                  SCAN
+                </Button>
                 {navItems.map((item) => (
                   <Button
                     key={item.href}
@@ -100,6 +107,18 @@ export function Header() {
             ))}
           </nav>
         </div>
+
+        {/* Big Scan Button */}
+        <Link href="/scan">
+          <Button
+            size="lg"
+            className="gap-2 px-6 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-bold shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105"
+            data-testid="nav-scan-big"
+          >
+            <ScanLine className="h-5 w-5" />
+            <span className="hidden sm:inline">SCAN</span>
+          </Button>
+        </Link>
 
         <div className="flex items-center gap-2">
           <ThemeToggle />

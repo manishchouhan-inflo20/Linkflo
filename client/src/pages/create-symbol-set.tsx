@@ -444,7 +444,7 @@ export default function CreateSymbolSetPage() {
                                   </div>
                                   <div className="flex flex-wrap gap-1">
                                     {set.symbols.map((sym, i) => (
-                                      <Badge key={i} variant="outline" className="text-xs">
+                                      <Badge key={i} variant="outline" className="text-base">
                                         {sym}
                                       </Badge>
                                     ))}
@@ -596,11 +596,11 @@ export default function CreateSymbolSetPage() {
                         <Badge
                           key={index}
                           variant="outline"
-                          className="gap-1 group cursor-pointer"
+                          className="gap-1 group cursor-pointer text-lg"
                           onClick={() => removeSymbol(index)}
                         >
                           {symbol}
-                          <X className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                          <X className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
                         </Badge>
                       ))}
                     </div>

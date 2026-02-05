@@ -493,7 +493,7 @@ export default function MyGlyphsPage() {
                         <CardContent className="space-y-4">
                           <div className="py-2 flex flex-wrap gap-1 justify-center">
                             {set.symbols.slice(0, 12).map((symbol, idx) => (
-                              <span key={idx} className="text-xl">{symbol}</span>
+                              <span key={idx} className="text-2xl">{symbol}</span>
                             ))}
                             {set.symbols.length > 12 && (
                               <Badge variant="outline" className="text-xs ml-1">

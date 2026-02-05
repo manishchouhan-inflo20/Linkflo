@@ -410,7 +410,7 @@ export default function ScanPage() {
                               className={`hover-elevate flex flex-col items-center justify-center ${showPickerNames ? 'w-20 h-16 p-1' : 'w-10 h-10 p-0'}`}
                               data-testid={`button-symbol-${idx}`}
                             >
-                              <span className={showPickerNames ? 'text-lg' : 'text-xl'}>{symbol}</span>
+                              <span className={showPickerNames ? 'text-xl' : 'text-2xl'}>{symbol}</span>
                               {showPickerNames && (
                                 <span className="text-[9px] text-muted-foreground truncate max-w-full leading-tight">
                                   {getSymbolName(symbol)}

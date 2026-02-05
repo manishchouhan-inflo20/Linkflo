@@ -11,6 +11,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { encryptMessage } from "@/lib/crypto";
 import { Lock, Eye, Clock, Users, Share2, Copy, Check, AlertTriangle, Sparkles, ChevronDown, ChevronUp, Palette, X, RotateCcw, Shuffle } from "lucide-react";
+import { SecretGlyphImageShare } from "@/components/secret-glyph-image-share";
 import { Slider } from "@/components/ui/slider";
 import type { SymbolSet } from "@shared/schema";
 import { GlyphDisplay } from "@/components/glyph-display";
@@ -186,6 +187,13 @@ export default function SecretCompose() {
                   animated 
                 />
               </div>
+
+              <SecretGlyphImageShare
+                shortCode={createdSecret.shortCode}
+                glyphSequence={createdSecret.glyphSequence}
+                passphrase={createdSecret.passphrase}
+                siteUrl={window.location.origin}
+              />
 
               <div className="bg-muted rounded-lg p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">

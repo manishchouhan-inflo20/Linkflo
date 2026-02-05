@@ -38,10 +38,24 @@ const sizeClasses = {
 };
 
 const glyphSizeClasses = {
-  sm: "min-w-10 h-10 px-2 text-lg",
-  md: "min-w-14 h-14 px-3 text-2xl",
-  lg: "min-w-20 h-20 px-4 text-4xl",
-  xl: "min-w-24 h-24 px-5 text-5xl",
+  sm: "min-w-10 min-h-10 px-2",
+  md: "min-w-14 min-h-14 px-3",
+  lg: "min-w-20 min-h-20 px-4",
+  xl: "min-w-24 min-h-24 px-5",
+};
+
+const getGlyphTextSize = (glyph: string, size: "sm" | "md" | "lg" | "xl") => {
+  const len = glyph.length;
+  if (size === "sm") {
+    return len <= 2 ? "text-lg" : len <= 4 ? "text-base" : "text-sm";
+  }
+  if (size === "md") {
+    return len <= 2 ? "text-2xl" : len <= 4 ? "text-xl" : len <= 8 ? "text-lg" : "text-base";
+  }
+  if (size === "lg") {
+    return len <= 2 ? "text-4xl" : len <= 4 ? "text-2xl" : len <= 8 ? "text-xl" : "text-lg";
+  }
+  return len <= 2 ? "text-5xl" : len <= 4 ? "text-3xl" : len <= 8 ? "text-2xl" : "text-xl";
 };
 
 export function GlyphDisplay({
@@ -96,14 +110,15 @@ export function GlyphDisplay({
             <div
               className={cn(
                 "flex items-center justify-center rounded-lg bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20",
-                glyphSizeClasses[size]
+                glyphSizeClasses[size],
+                getGlyphTextSize(glyph, size)
               )}
               data-testid={`glyph-item-${index}`}
             >
               <span className="text-foreground">{glyph}</span>
             </div>
             {showNames && (
-              <span className="text-xs text-muted-foreground text-center max-w-20 leading-tight">
+              <span className="text-xs text-muted-foreground text-center max-w-32 leading-tight truncate">
                 {getSymbolName(glyph)}
               </span>
             )}
@@ -136,7 +151,8 @@ export function GlyphDisplay({
           <div
             className={cn(
               "flex items-center justify-center rounded-lg bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20 shadow-sm",
-              glyphSizeClasses[size]
+              glyphSizeClasses[size],
+              getGlyphTextSize(glyph, size)
             )}
             data-testid={`glyph-item-${index}`}
           >
@@ -144,7 +160,7 @@ export function GlyphDisplay({
           </div>
           {showNames && (
             <motion.span 
-              className="text-xs text-muted-foreground text-center max-w-20 leading-tight"
+              className="text-xs text-muted-foreground text-center max-w-32 leading-tight truncate"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.2 }}

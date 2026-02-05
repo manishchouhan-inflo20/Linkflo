@@ -411,14 +411,14 @@ export default function SecretCompose() {
                   Your Glyph Preview
                 </Label>
                 <div className="flex justify-center py-6 px-4 bg-background rounded-xl border-2 border-primary/20">
-                  <div className="flex flex-wrap justify-center gap-3">
+                  <div className="flex flex-wrap justify-center gap-2">
                     {customGlyphs.map((glyph, idx) => (
                       <Button
                         key={idx}
                         variant="secondary"
                         onClick={() => removeGlyph(idx)}
                         title="Click to remove"
-                        className="text-3xl h-16 w-16 p-0"
+                        className={`min-h-14 px-4 py-2 ${glyph.length <= 2 ? 'text-3xl min-w-14' : glyph.length <= 6 ? 'text-xl' : 'text-lg'}`}
                         data-testid={`button-remove-glyph-${idx}`}
                       >
                         {glyph}

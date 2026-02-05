@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useState, useRef, useEffect, useMemo } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,15 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { getSymbolName } from "@/lib/symbol-names";
 import { Link } from "wouter";
-import type { GlyphRecord } from "@shared/schema";
-
-const symbolCategories = {
-  "Emoji": ["🎡", "🔱", "🎭", "🌟", "🔥", "💎", "🎪", "🎯", "🎨", "🎵", "🚀", "⭐", "🌙", "🌈", "🦋", "🐉", "🎸", "🎺", "🎲", "🏆"],
-  "Chinese": ["水", "火", "木", "金", "土", "日", "月", "山", "风", "雨", "龙", "虎", "爱", "和", "福", "喜"],
-  "Shapes": ["●", "■", "▲", "◆", "★", "○", "□", "△", "◇", "☆", "♠", "♥", "♦", "♣"],
-  "Arrows": ["↑", "↓", "←", "→", "↗", "↘", "↙", "↖", "⇑", "⇓", "⇐", "⇒"],
-  "Zodiac": ["♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐", "♑", "♒", "♓"],
-};
+import type { GlyphRecord, SymbolSet } from "@shared/schema";
 
 export default function ScannerPage() {
   const { toast } = useToast();
@@ -32,11 +24,31 @@ export default function ScannerPage() {
   const [droppedImage, setDroppedImage] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [showSymbolPicker, setShowSymbolPicker] = useState(true);
-  const [activeCategory, setActiveCategory] = useState<string>("Emoji");
+  const [activeCategory, setActiveCategory] = useState<string>("");
   const [showPickerNames, setShowPickerNames] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
   const dropZoneRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const { data: symbolSets = [] } = useQuery<SymbolSet[]>({
+    queryKey: ["/api/symbol-sets"],
+  });
+
+  const symbolCategories = useMemo(() => {
+    const categories: Record<string, string[]> = {};
+    symbolSets.forEach((set) => {
+      categories[set.name] = set.symbols;
+    });
+    return categories;
+  }, [symbolSets]);
+
+  const categoryNames = useMemo(() => Object.keys(symbolCategories), [symbolCategories]);
+
+  useEffect(() => {
+    if (categoryNames.length > 0 && !activeCategory) {
+      setActiveCategory(categoryNames[0]);
+    }
+  }, [categoryNames, activeCategory]);
 
   const handleImageFile = (file: File) => {
     if (!file.type.startsWith("image/")) {
@@ -381,7 +393,7 @@ export default function ScannerPage() {
                         </div>
                       </div>
                       <div className={`grid gap-2 ${showPickerNames ? 'grid-cols-4 sm:grid-cols-5' : 'grid-cols-6 sm:grid-cols-8'} max-h-60 overflow-y-auto`}>
-                        {symbolCategories[activeCategory as keyof typeof symbolCategories].map((symbol, idx) => (
+                        {(symbolCategories[activeCategory] || []).map((symbol, idx) => (
                           <Button
                             key={`${symbol}-${idx}`}
                             type="button"

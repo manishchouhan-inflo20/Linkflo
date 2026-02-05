@@ -10,7 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { encryptMessage } from "@/lib/crypto";
-import { Lock, Eye, Clock, Users, Share2, Copy, Check, AlertTriangle, Sparkles, ChevronDown, ChevronUp, Palette, X, RotateCcw, Shuffle, Plus } from "lucide-react";
+import { Lock, Eye, Clock, Users, Share2, Copy, Check, AlertTriangle, Sparkles, Palette, X, RotateCcw, Shuffle, Plus } from "lucide-react";
 import { SecretGlyphImageShare } from "@/components/secret-glyph-image-share";
 import { Slider } from "@/components/ui/slider";
 import type { SymbolSet } from "@shared/schema";
@@ -18,7 +18,6 @@ import { GlyphDisplay } from "@/components/glyph-display";
 import { ConsentGate } from "@/components/consent-gate";
 import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 export default function SecretCompose() {
@@ -33,8 +32,7 @@ export default function SecretCompose() {
   const [selectedSymbolSet, setSelectedSymbolSet] = useState<string>("");
   const [glyphCount, setGlyphCount] = useState(6);
   const [customGlyphs, setCustomGlyphs] = useState<string[]>([]);
-  const [customizationOpen, setCustomizationOpen] = useState(false);
-  const [createdSecret, setCreatedSecret] = useState<{
+    const [createdSecret, setCreatedSecret] = useState<{
     shortCode: string;
     glyphSequence: string[];
     passphrase: string;
@@ -397,33 +395,44 @@ export default function SecretCompose() {
             )}
           </AnimatePresence>
 
-          <Collapsible open={customizationOpen} onOpenChange={setCustomizationOpen}>
-            <CollapsibleTrigger asChild>
-              <Button
-                variant="outline"
-                className="w-full justify-between"
-                data-testid="button-customize-glyph"
-              >
-                <span className="flex items-center gap-2">
-                  <Palette className="w-4 h-4" />
-                  Create Custom Glyph
-                  {customGlyphs.length > 0 && (
-                    <span className="text-muted-foreground">({customGlyphs.length}/{glyphCount})</span>
-                  )}
-                </span>
-                {customizationOpen ? (
-                  <ChevronUp className="w-4 h-4" />
-                ) : (
-                  <ChevronDown className="w-4 h-4" />
-                )}
-              </Button>
-            </CollapsibleTrigger>
-            <CollapsibleContent>
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="mt-4 space-y-4 p-4 border rounded-lg bg-muted/30"
-              >
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 pb-2 border-b">
+              <Palette className="w-5 h-5 text-primary" />
+              <span className="font-medium">Create Custom Glyph</span>
+              {customGlyphs.length > 0 && (
+                <span className="text-muted-foreground">({customGlyphs.length}/{glyphCount})</span>
+              )}
+            </div>
+
+            {customGlyphs.length > 0 && (
+              <div className="space-y-3">
+                <Label className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-primary" />
+                  Your Glyph Preview
+                </Label>
+                <div className="flex justify-center py-6 px-4 bg-background rounded-xl border-2 border-primary/20">
+                  <div className="flex flex-wrap justify-center gap-3">
+                    {customGlyphs.map((glyph, idx) => (
+                      <Button
+                        key={idx}
+                        variant="secondary"
+                        onClick={() => removeGlyph(idx)}
+                        title="Click to remove"
+                        className="text-3xl h-16 w-16 p-0"
+                        data-testid={`button-remove-glyph-${idx}`}
+                      >
+                        {glyph}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground text-center">
+                  Click a symbol to remove it
+                </p>
+              </div>
+            )}
+
+            <div className="space-y-4 p-4 border rounded-lg bg-muted/30">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label>Symbol Set</Label>
@@ -496,35 +505,6 @@ export default function SecretCompose() {
                   </div>
                 )}
 
-                {customGlyphs.length > 0 && (
-                  <div className="space-y-2">
-                    <Label className="flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-primary" />
-                      Your Glyph ({customGlyphs.length}/{glyphCount})
-                    </Label>
-                    <div className="flex justify-center py-3 px-2 bg-background rounded-lg border">
-                      <div className="flex flex-wrap justify-center gap-1">
-                        {customGlyphs.map((glyph, idx) => (
-                          <Button
-                            key={idx}
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => removeGlyph(idx)}
-                            title="Click to remove"
-                            data-testid={`button-remove-glyph-${idx}`}
-                          >
-                            {glyph}
-                            <X className="w-3 h-3 ml-1 opacity-40" />
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
-                    <p className="text-xs text-muted-foreground text-center">
-                      Click a symbol to remove it
-                    </p>
-                  </div>
-                )}
-
                 {selectedSet && (
                   <div className="space-y-2">
                     <Label>Click symbols to add ({customGlyphs.length}/{glyphCount})</Label>
@@ -553,9 +533,8 @@ export default function SecretCompose() {
                     Select a symbol set above to start building your custom glyph
                   </p>
                 )}
-              </motion.div>
-            </CollapsibleContent>
-          </Collapsible>
+            </div>
+          </div>
 
           <Button
             onClick={() => createSecretMutation.mutate()}

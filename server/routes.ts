@@ -5,6 +5,7 @@ import { storage } from "./storage";
 import { encodeUrlSchema, decodeGlyphSchema, insertSymbolSetSchema, insertInflotypeSchema, encodeSecretSchema, decodeSecretSchema, insertUserKeySchema } from "@shared/schema";
 import { ZodError } from "zod";
 import { checkUrlSecurity } from "./lib/urlSecurity";
+import { recordGlyphVisit, recordSecretVisit } from "./lib/visitorTracking";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -259,7 +260,7 @@ export async function registerRoutes(
   });
 
   // Resolve short code to URL (for redirect)
-  app.get("/api/r/:shortCode", async (req, res) => {
+  app.get("/api/r/:shortCode", async (req: any, res) => {
     try {
       const record = await storage.getGlyphRecordByShortCode(req.params.shortCode);
       if (!record) {
@@ -268,6 +269,12 @@ export async function registerRoutes(
       
       // Increment access count
       await storage.incrementAccessCount(record.id);
+      
+      // Record visit for analytics
+      const userId = req.user?.claims?.sub;
+      recordGlyphVisit(req, record.id, userId).catch(err => 
+        console.error("Failed to record visit:", err)
+      );
       
       res.json({ url: record.originalUrl });
     } catch (error) {
@@ -352,7 +359,7 @@ export async function registerRoutes(
   });
 
   // View/decode a secret by short code (public)
-  app.get("/api/secrets/:shortCode", async (req, res) => {
+  app.get("/api/secrets/:shortCode", async (req: any, res) => {
     try {
       const secret = await storage.getSecretByShortCode(req.params.shortCode);
       
@@ -386,12 +393,17 @@ export async function registerRoutes(
         
         // If this is the last view, destroy after returning
         if (currentViews + 1 >= maxViews) {
-          // We'll still return the secret this time, but mark for destruction
           setTimeout(async () => {
             await storage.destroySecret(secret.id);
           }, 100);
         }
       }
+      
+      // Record visit for analytics
+      const userId = req.user?.claims?.sub;
+      recordSecretVisit(req, secret.id, userId).catch(err => 
+        console.error("Failed to record secret visit:", err)
+      );
       
       // Return the secret payload
       res.json({
@@ -492,6 +504,149 @@ export async function registerRoutes(
         privacyVersion,
       });
       res.status(201).json(consent);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
+  // ===== Admin API (SuperAdmin only) =====
+  
+  // Middleware to check if user is SuperAdmin
+  const isSuperAdmin = async (req: any, res: any, next: any) => {
+    if (!req.user?.claims?.sub) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+    const user = await storage.getUser(req.user.claims.sub);
+    if (!user?.isSuperAdmin) {
+      return res.status(403).json({ message: "SuperAdmin access required" });
+    }
+    next();
+  };
+  
+  // Check if current user is SuperAdmin
+  app.get("/api/admin/check", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json({ isSuperAdmin: user?.isSuperAdmin || false });
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+  
+  // Get analytics dashboard data
+  app.get("/api/admin/analytics", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const stats = await storage.getVisitStats();
+      const glyphRecords = await storage.getUserGlyphRecords(req.user.claims.sub);
+      const languageStats = await storage.getLanguageStats();
+      
+      // Get all glyphs and secrets counts
+      const allGlyphs = await storage.getPublicSymbolSets();
+      
+      res.json({
+        visits: stats,
+        totalGlyphs: glyphRecords.length,
+        totalSymbolSets: allGlyphs.length,
+        languageStats,
+      });
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+  
+  // Get all visits with pagination
+  app.get("/api/admin/visits", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 100;
+      const offset = parseInt(req.query.offset as string) || 0;
+      const visits = await storage.getAllVisits({ limit, offset });
+      res.json(visits);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+  
+  // Export visits as CSV
+  app.get("/api/admin/visits/export", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const visits = await storage.getAllVisits({ limit: 10000 });
+      
+      // Create CSV header
+      const headers = [
+        'ID', 'Visited At', 'Type', 'Country', 'Region', 'City',
+        'Device', 'Browser', 'OS', 'Referrer Domain'
+      ];
+      
+      // Create CSV rows
+      const rows = visits.map(v => [
+        v.id,
+        v.visitedAt?.toISOString() || '',
+        v.glyphRecordId ? 'glyph' : (v.secretGlyphId ? 'secret' : 'unknown'),
+        v.country || '',
+        v.region || '',
+        v.city || '',
+        v.deviceType || '',
+        v.browser || '',
+        v.os || '',
+        v.referrerDomain || ''
+      ]);
+      
+      // Build CSV content
+      const csv = [
+        headers.join(','),
+        ...rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+      ].join('\n');
+      
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', 'attachment; filename=visits-export.csv');
+      res.send(csv);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+  
+  // Get visits for a specific glyph
+  app.get("/api/admin/glyphs/:id/visits", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const visits = await storage.getGlyphVisits(req.params.id);
+      res.json(visits);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+  
+  // Get visits for a specific secret
+  app.get("/api/admin/secrets/:id/visits", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const visits = await storage.getSecretVisits(req.params.id);
+      res.json(visits);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+  
+  // Admin settings
+  app.get("/api/admin/settings", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const settings = await storage.getAllAdminSettings();
+      res.json(settings);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+  
+  app.post("/api/admin/settings", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { key, value, description } = req.body;
+      
+      if (!key || value === undefined) {
+        return res.status(400).json({ message: "Key and value are required" });
+      }
+      
+      const setting = await storage.setAdminSetting(key, value, description, userId);
+      res.json(setting);
     } catch (error) {
       handleError(res, error);
     }

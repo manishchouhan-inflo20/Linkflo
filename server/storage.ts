@@ -9,6 +9,8 @@ import {
   secretGlyphs,
   userKeys,
   userConsents,
+  glyphVisits,
+  adminSettings,
   type InsertSymbolSet,
   type SymbolSet,
   type InsertInflotype,
@@ -26,6 +28,10 @@ import {
   type EncodeSecretInput,
   type InsertUserConsent,
   type UserConsent,
+  type InsertGlyphVisit,
+  type GlyphVisit,
+  type InsertAdminSetting,
+  type AdminSetting,
 } from "@shared/schema";
 import { detectScript, generateShortCode, encodeUrlToGlyphs, findGlyphMatch } from "./lib/encoding";
 
@@ -79,6 +85,24 @@ export interface IStorage {
   
   // Users
   getUser(userId: string): Promise<{ id: string; isSuperAdmin: boolean | null } | undefined>;
+  
+  // Glyph Visits (Analytics)
+  recordVisit(data: InsertGlyphVisit): Promise<GlyphVisit>;
+  getGlyphVisits(glyphRecordId: string): Promise<GlyphVisit[]>;
+  getSecretVisits(secretGlyphId: string): Promise<GlyphVisit[]>;
+  getAllVisits(options?: { limit?: number; offset?: number }): Promise<GlyphVisit[]>;
+  getVisitStats(): Promise<{
+    totalVisits: number;
+    uniqueVisitors: number;
+    topCountries: { country: string; count: number }[];
+    topBrowsers: { browser: string; count: number }[];
+    recentVisits: GlyphVisit[];
+  }>;
+  
+  // Admin Settings
+  getAdminSetting(key: string): Promise<AdminSetting | undefined>;
+  setAdminSetting(key: string, value: unknown, description?: string, updatedBy?: string): Promise<AdminSetting>;
+  getAllAdminSettings(): Promise<AdminSetting[]>;
 }
 
 class DatabaseStorage implements IStorage {
@@ -434,6 +458,105 @@ class DatabaseStorage implements IStorage {
       .from(users)
       .where(eq(users.id, userId));
     return user;
+  }
+  
+  // Glyph Visits (Analytics)
+  async recordVisit(data: InsertGlyphVisit): Promise<GlyphVisit> {
+    const [visit] = await db.insert(glyphVisits).values(data).returning();
+    return visit;
+  }
+  
+  async getGlyphVisits(glyphRecordId: string): Promise<GlyphVisit[]> {
+    return db.select().from(glyphVisits)
+      .where(eq(glyphVisits.glyphRecordId, glyphRecordId))
+      .orderBy(desc(glyphVisits.visitedAt));
+  }
+  
+  async getSecretVisits(secretGlyphId: string): Promise<GlyphVisit[]> {
+    return db.select().from(glyphVisits)
+      .where(eq(glyphVisits.secretGlyphId, secretGlyphId))
+      .orderBy(desc(glyphVisits.visitedAt));
+  }
+  
+  async getAllVisits(options?: { limit?: number; offset?: number }): Promise<GlyphVisit[]> {
+    const limit = options?.limit || 100;
+    const offset = options?.offset || 0;
+    return db.select().from(glyphVisits)
+      .orderBy(desc(glyphVisits.visitedAt))
+      .limit(limit)
+      .offset(offset);
+  }
+  
+  async getVisitStats(): Promise<{
+    totalVisits: number;
+    uniqueVisitors: number;
+    topCountries: { country: string; count: number }[];
+    topBrowsers: { browser: string; count: number }[];
+    recentVisits: GlyphVisit[];
+  }> {
+    const allVisits = await db.select().from(glyphVisits);
+    
+    const uniqueVisitorHashes = new Set(allVisits.map(v => v.visitorHash).filter(Boolean));
+    
+    const countryCounts: Record<string, number> = {};
+    const browserCounts: Record<string, number> = {};
+    
+    for (const visit of allVisits) {
+      if (visit.country) {
+        countryCounts[visit.country] = (countryCounts[visit.country] || 0) + 1;
+      }
+      if (visit.browser) {
+        browserCounts[visit.browser] = (browserCounts[visit.browser] || 0) + 1;
+      }
+    }
+    
+    const topCountries = Object.entries(countryCounts)
+      .map(([country, count]) => ({ country, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 10);
+    
+    const topBrowsers = Object.entries(browserCounts)
+      .map(([browser, count]) => ({ browser, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 10);
+    
+    const recentVisits = allVisits
+      .sort((a, b) => new Date(b.visitedAt || 0).getTime() - new Date(a.visitedAt || 0).getTime())
+      .slice(0, 20);
+    
+    return {
+      totalVisits: allVisits.length,
+      uniqueVisitors: uniqueVisitorHashes.size,
+      topCountries,
+      topBrowsers,
+      recentVisits,
+    };
+  }
+  
+  // Admin Settings
+  async getAdminSetting(key: string): Promise<AdminSetting | undefined> {
+    const [setting] = await db.select().from(adminSettings)
+      .where(eq(adminSettings.key, key));
+    return setting;
+  }
+  
+  async setAdminSetting(key: string, value: unknown, description?: string, updatedBy?: string): Promise<AdminSetting> {
+    const existing = await this.getAdminSetting(key);
+    if (existing) {
+      const [updated] = await db.update(adminSettings)
+        .set({ value, description, updatedBy, updatedAt: new Date() })
+        .where(eq(adminSettings.key, key))
+        .returning();
+      return updated;
+    }
+    const [setting] = await db.insert(adminSettings)
+      .values({ key, value, description, updatedBy })
+      .returning();
+    return setting;
+  }
+  
+  async getAllAdminSettings(): Promise<AdminSetting[]> {
+    return db.select().from(adminSettings);
   }
 }
 

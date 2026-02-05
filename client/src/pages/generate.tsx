@@ -16,7 +16,7 @@ import { ConsentGate } from "@/components/consent-gate";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Copy, Check, Loader2, Link2, Sparkles, RefreshCw, CheckCircle2, AlertCircle, ShieldAlert } from "lucide-react";
+import { Copy, Check, Loader2, Link2, Sparkles, RefreshCw, CheckCircle2, AlertCircle, ShieldAlert, Plus } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { GlyphImageShare } from "@/components/glyph-image-share";
 import type { SymbolSet, GlyphRecord } from "@shared/schema";
@@ -213,11 +213,20 @@ export default function GeneratePage() {
                             ) : symbolSets.length === 0 ? (
                               <SelectItem value="default">Default (English Words)</SelectItem>
                             ) : (
-                              [...symbolSets].sort((a, b) => a.name.localeCompare(b.name)).map((set) => (
-                                <SelectItem key={set.id} value={set.id}>
-                                  {set.name} ({set.symbolCount} symbols)
-                                </SelectItem>
-                              ))
+                              <>
+                                {[...symbolSets].sort((a, b) => a.name.localeCompare(b.name)).map((set) => (
+                                  <SelectItem key={set.id} value={set.id}>
+                                    {set.name} ({set.symbolCount} symbols)
+                                  </SelectItem>
+                                ))}
+                                <div className="border-t my-1" />
+                                <a href="/create-symbol-set" className="block">
+                                  <div className="relative flex w-full cursor-pointer select-none items-center rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none hover:bg-accent hover:text-accent-foreground">
+                                    <Plus className="w-4 h-4 mr-2" />
+                                    Create Custom Set
+                                  </div>
+                                </a>
+                              </>
                             )}
                           </SelectContent>
                         </Select>

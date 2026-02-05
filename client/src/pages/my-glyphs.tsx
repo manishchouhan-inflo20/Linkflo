@@ -30,10 +30,11 @@ import {
   Trash2,
   Lock,
   Clock,
-  AlertTriangle
+  AlertTriangle,
+  Palette
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import type { GlyphRecord, SecretGlyph } from "@shared/schema";
+import type { GlyphRecord, SecretGlyph, SymbolSet } from "@shared/schema";
 
 export default function MyGlyphsPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -51,6 +52,11 @@ export default function MyGlyphsPage() {
 
   const { data: secrets = [], isLoading: secretsLoading } = useQuery<SecretGlyph[]>({
     queryKey: ["/api/secrets/mine"],
+    enabled: isAuthenticated,
+  });
+
+  const { data: mySets = [], isLoading: setsLoading } = useQuery<SymbolSet[]>({
+    queryKey: ["/api/my-symbol-sets"],
     enabled: isAuthenticated,
   });
 
@@ -209,7 +215,7 @@ export default function MyGlyphsPage() {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2 max-w-md">
+          <TabsList className="grid w-full grid-cols-3 max-w-lg">
             <TabsTrigger value="glyphs" className="gap-2" data-testid="tab-glyphs">
               <LayoutGrid className="w-4 h-4" />
               Glyphs ({glyphs.length})
@@ -217,6 +223,10 @@ export default function MyGlyphsPage() {
             <TabsTrigger value="secrets" className="gap-2" data-testid="tab-secrets">
               <Lock className="w-4 h-4" />
               Secrets ({secrets.length})
+            </TabsTrigger>
+            <TabsTrigger value="symbol-sets" className="gap-2" data-testid="tab-symbol-sets">
+              <Palette className="w-4 h-4" />
+              Symbol Sets ({mySets.length})
             </TabsTrigger>
           </TabsList>
 
@@ -420,6 +430,98 @@ export default function MyGlyphsPage() {
                     </motion.div>
                   );
                 })}
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="symbol-sets">
+            {setsLoading ? (
+              <div className="flex items-center justify-center py-20">
+                <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+              </div>
+            ) : mySets.length === 0 ? (
+              <Card>
+                <CardContent className="py-16 text-center">
+                  <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-muted/50 flex items-center justify-center">
+                    <Palette className="w-10 h-10 text-muted-foreground/50" />
+                  </div>
+                  <h2 className="text-xl font-semibold mb-2">No Custom Symbol Sets</h2>
+                  <p className="text-muted-foreground mb-6">
+                    Create your own collection of symbols for unique glyph sequences
+                  </p>
+                  <Link href="/create-symbol-set">
+                    <Button className="gap-2" data-testid="button-create-first-set">
+                      <Plus className="w-4 h-4" />
+                      Create Symbol Set
+                    </Button>
+                  </Link>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="space-y-4">
+                <div className="flex justify-end">
+                  <Link href="/create-symbol-set">
+                    <Button variant="outline" className="gap-2" data-testid="button-create-set">
+                      <Plus className="w-4 h-4" />
+                      Create New Set
+                    </Button>
+                  </Link>
+                </div>
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {mySets.map((set, index) => (
+                    <motion.div
+                      key={set.id}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.4, delay: index * 0.1 }}
+                    >
+                      <Card className="h-full">
+                        <CardHeader className="pb-2">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0 flex-1">
+                              <CardTitle className="text-base flex items-center gap-2">
+                                <Palette className="w-4 h-4 text-primary" />
+                                {set.name}
+                              </CardTitle>
+                              <CardDescription className="truncate">
+                                {set.description || `${set.symbolCount} symbols`}
+                              </CardDescription>
+                            </div>
+                            <Badge variant="secondary">{set.script}</Badge>
+                          </div>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                          <div className="py-2 flex flex-wrap gap-1 justify-center">
+                            {set.symbols.slice(0, 12).map((symbol, idx) => (
+                              <span key={idx} className="text-xl">{symbol}</span>
+                            ))}
+                            {set.symbols.length > 12 && (
+                              <Badge variant="outline" className="text-xs ml-1">
+                                +{set.symbols.length - 12}
+                              </Badge>
+                            )}
+                          </div>
+
+                          <div className="flex items-center justify-between text-sm text-muted-foreground">
+                            <span>{set.symbolCount} symbols</span>
+                            <span>
+                              {set.createdAt
+                                ? new Date(set.createdAt).toLocaleDateString()
+                                : ""}
+                            </span>
+                          </div>
+
+                          <Link href="/create-symbol-set">
+                            <Button variant="outline" size="sm" className="w-full gap-2">
+                              <Palette className="w-4 h-4" />
+                              Manage Sets
+                            </Button>
+                          </Link>
+                        </CardContent>
+                      </Card>
+                    </motion.div>
+                  ))}
+                </div>
               </div>
             )}
           </TabsContent>

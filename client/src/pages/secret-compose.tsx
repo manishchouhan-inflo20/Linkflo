@@ -10,7 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { encryptMessage } from "@/lib/crypto";
-import { Lock, Eye, Clock, Users, Share2, Copy, Check, AlertTriangle, Sparkles, ChevronDown, ChevronUp, Palette, X, RotateCcw, Shuffle } from "lucide-react";
+import { Lock, Eye, Clock, Users, Share2, Copy, Check, AlertTriangle, Sparkles, ChevronDown, ChevronUp, Palette, X, RotateCcw, Shuffle, Plus } from "lucide-react";
 import { SecretGlyphImageShare } from "@/components/secret-glyph-image-share";
 import { Slider } from "@/components/ui/slider";
 import type { SymbolSet } from "@shared/schema";
@@ -443,6 +443,13 @@ export default function SecretCompose() {
                             </span>
                           </SelectItem>
                         ))}
+                        <div className="border-t my-1" />
+                        <a href="/create-symbol-set" className="block">
+                          <div className="relative flex w-full cursor-pointer select-none items-center rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none hover:bg-accent hover:text-accent-foreground">
+                            <Plus className="w-4 h-4 mr-2" />
+                            Create Custom Set
+                          </div>
+                        </a>
                       </SelectContent>
                     </Select>
                   </div>

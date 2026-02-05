@@ -18,7 +18,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { LogOut, User, QrCode, ScanLine, LayoutGrid, Menu, Lock, Scale } from "lucide-react";
+import { LogOut, User, QrCode, ScanLine, LayoutGrid, Menu, Lock, Scale, Palette } from "lucide-react";
 
 export function Header() {
   const { user, isAuthenticated, logout, isLoading } = useAuth();
@@ -143,17 +143,30 @@ export function Header() {
                 </div>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
+                  <Link href="/generate" className="cursor-pointer" data-testid="menu-generate">
+                    <QrCode className="mr-2 h-4 w-4" />
+                    Generate
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
                   <Link href="/my-glyphs" className="cursor-pointer" data-testid="menu-my-glyphs">
-                    <User className="mr-2 h-4 w-4" />
+                    <LayoutGrid className="mr-2 h-4 w-4" />
                     My Glyphs
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link href="/my-secrets" className="cursor-pointer" data-testid="menu-my-secrets">
+                  <Link href="/secret" className="cursor-pointer" data-testid="menu-secrets">
                     <Lock className="mr-2 h-4 w-4" />
-                    My Secrets
+                    Secrets
                   </Link>
                 </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/create-symbol-set" className="cursor-pointer" data-testid="menu-create-set">
+                    <Palette className="mr-2 h-4 w-4" />
+                    Create Set
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
                   <Link href="/legal" className="cursor-pointer" data-testid="menu-legal">
                     <Scale className="mr-2 h-4 w-4" />

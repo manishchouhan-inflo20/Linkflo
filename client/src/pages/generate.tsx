@@ -16,9 +16,11 @@ import { ConsentGate } from "@/components/consent-gate";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Copy, Check, Loader2, Link2, Sparkles, RefreshCw, CheckCircle2, AlertCircle, ShieldAlert, Plus } from "lucide-react";
+import { Copy, Check, Loader2, Link2, Sparkles, RefreshCw, CheckCircle2, AlertCircle, ShieldAlert, Plus, Lock } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { GlyphImageShare } from "@/components/glyph-image-share";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Link } from "wouter";
 import type { SymbolSet, GlyphRecord } from "@shared/schema";
 
 const formSchema = z.object({
@@ -123,10 +125,23 @@ export default function GeneratePage() {
           <div className="text-center mb-8">
             <h1 className="text-3xl md:text-4xl font-bold mb-2">Generate Glyph</h1>
             <p className="text-muted-foreground">
-              Transform any URL into a beautiful, scannable glyph sequence
+              Transform links and secrets into beautiful, scannable glyph sequences
             </p>
           </div>
 
+          <Tabs defaultValue="link" className="w-full mb-6">
+            <TabsList className="grid w-full grid-cols-2 max-w-md mx-auto">
+              <TabsTrigger value="link" className="gap-2" data-testid="tab-link">
+                <Link2 className="w-4 h-4" />
+                Shorten Link
+              </TabsTrigger>
+              <TabsTrigger value="secret" className="gap-2" data-testid="tab-secret">
+                <Lock className="w-4 h-4" />
+                Secret Message
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="link" className="mt-6">
         <div className="grid md:grid-cols-2 gap-6">
           <Card>
             <CardHeader>
@@ -419,6 +434,52 @@ export default function GeneratePage() {
             </CardContent>
           </Card>
         </div>
+            </TabsContent>
+
+            <TabsContent value="secret" className="mt-6">
+              <Card className="max-w-2xl mx-auto">
+                <CardHeader className="text-center">
+                  <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-br from-purple-500/20 to-pink-500/20 flex items-center justify-center">
+                    <Lock className="w-8 h-8 text-purple-500" />
+                  </div>
+                  <CardTitle>Secret Glyph Messages</CardTitle>
+                  <CardDescription>
+                    Create encrypted messages that transform into beautiful glyphs. 
+                    Share secrets with end-to-end encryption and self-destruct options.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="grid gap-4 text-sm">
+                    <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50">
+                      <div className="w-8 h-8 rounded-full bg-purple-500/10 flex items-center justify-center flex-shrink-0">
+                        <Lock className="w-4 h-4 text-purple-500" />
+                      </div>
+                      <div>
+                        <p className="font-medium">End-to-End Encryption</p>
+                        <p className="text-muted-foreground">Messages are encrypted before leaving your device</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50">
+                      <div className="w-8 h-8 rounded-full bg-pink-500/10 flex items-center justify-center flex-shrink-0">
+                        <Sparkles className="w-4 h-4 text-pink-500" />
+                      </div>
+                      <div>
+                        <p className="font-medium">Beautiful Glyph Sequences</p>
+                        <p className="text-muted-foreground">Choose from 30+ symbol sets in any language</p>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <Link href="/secret/compose">
+                    <Button className="w-full gap-2" size="lg" data-testid="button-create-secret">
+                      <Lock className="w-5 h-5" />
+                      Create Secret Message
+                    </Button>
+                  </Link>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
         </motion.div>
       </div>
     </ConsentGate>

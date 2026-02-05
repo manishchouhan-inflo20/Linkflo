@@ -18,7 +18,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { LogOut, User, Sparkles, QrCode, ScanLine, LayoutGrid, Palette, Menu, Lock, Scale } from "lucide-react";
+import { LogOut, User, QrCode, ScanLine, LayoutGrid, Palette, Menu, Lock, Scale } from "lucide-react";
 
 export function Header() {
   const { user, isAuthenticated, logout, isLoading } = useAuth();
@@ -26,7 +26,6 @@ export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navItems = [
-    { href: "/", label: "Home", icon: Sparkles },
     { href: "/generate", label: "Generate", icon: QrCode },
     { href: "/scan", label: "Scan", icon: ScanLine },
     { href: "/secret", label: "Secrets", icon: Lock },

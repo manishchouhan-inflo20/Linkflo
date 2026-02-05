@@ -63,7 +63,7 @@ export default function LandingPage() {
             </div>
             
             <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold tracking-tight mb-6">
-              Transform Links into
+              Transform Links and Secrets into
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-primary/60">
                 {" "}Beautiful Glyphs
               </span>

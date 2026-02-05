@@ -246,3 +246,57 @@ export type EncodeUrlInput = z.infer<typeof encodeUrlSchema>;
 export type DecodeGlyphInput = z.infer<typeof decodeGlyphSchema>;
 export type EncodeSecretInput = z.infer<typeof encodeSecretSchema>;
 export type DecodeSecretInput = z.infer<typeof decodeSecretSchema>;
+
+// Glyph Visits - Track individual visits to glyphs and secrets
+export const glyphVisits = pgTable("glyph_visits", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  glyphRecordId: varchar("glyph_record_id").references(() => glyphRecords.id, { onDelete: "cascade" }),
+  secretGlyphId: varchar("secret_glyph_id").references(() => secretGlyphs.id, { onDelete: "cascade" }),
+  
+  visitorHash: varchar("visitor_hash", { length: 64 }),
+  userId: varchar("user_id").references(() => users.id),
+  ipHash: varchar("ip_hash", { length: 64 }),
+  
+  country: varchar("country", { length: 2 }),
+  region: varchar("region", { length: 100 }),
+  city: varchar("city", { length: 100 }),
+  
+  deviceType: varchar("device_type", { length: 20 }),
+  browser: varchar("browser", { length: 50 }),
+  os: varchar("os", { length: 50 }),
+  
+  referrer: text("referrer"),
+  referrerDomain: varchar("referrer_domain", { length: 255 }),
+  
+  visitedAt: timestamp("visited_at").defaultNow(),
+}, (table) => [
+  index("idx_glyph_visits_glyph_record").on(table.glyphRecordId),
+  index("idx_glyph_visits_secret").on(table.secretGlyphId),
+  index("idx_glyph_visits_date").on(table.visitedAt),
+]);
+
+export const insertGlyphVisitSchema = createInsertSchema(glyphVisits).omit({
+  id: true,
+  visitedAt: true,
+});
+
+export type InsertGlyphVisit = z.infer<typeof insertGlyphVisitSchema>;
+export type GlyphVisit = typeof glyphVisits.$inferSelect;
+
+// Admin Settings - System configuration
+export const adminSettings = pgTable("admin_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  key: varchar("key", { length: 100 }).notNull().unique(),
+  value: jsonb("value").notNull(),
+  description: text("description"),
+  updatedBy: varchar("updated_by").references(() => users.id),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertAdminSettingSchema = createInsertSchema(adminSettings).omit({
+  id: true,
+  updatedAt: true,
+});
+
+export type InsertAdminSetting = z.infer<typeof insertAdminSettingSchema>;
+export type AdminSetting = typeof adminSettings.$inferSelect;

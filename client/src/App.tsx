@@ -18,6 +18,7 @@ import SecretComposePage from "@/pages/secret-compose";
 import SecretViewPage from "@/pages/secret-view";
 import MySecretsPage from "@/pages/my-secrets";
 import LegalIndex, { DisclaimerPage, PrivacyPage } from "@/pages/legal";
+import AdminDashboard from "@/pages/admin-dashboard";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -36,6 +37,7 @@ function Router() {
       <Route path="/legal" component={LegalIndex} />
       <Route path="/legal/disclaimer" component={DisclaimerPage} />
       <Route path="/legal/privacy" component={PrivacyPage} />
+      <Route path="/admin" component={AdminDashboard} />
       <Route path="/r/:shortCode" component={RedirectPage} />
       <Route component={NotFound} />
     </Switch>

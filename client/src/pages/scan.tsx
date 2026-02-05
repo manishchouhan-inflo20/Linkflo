@@ -43,7 +43,7 @@ export default function ScanPage() {
     return categories;
   }, [symbolSets]);
 
-  const categoryNames = useMemo(() => Object.keys(symbolCategories), [symbolCategories]);
+  const categoryNames = useMemo(() => Object.keys(symbolCategories).sort((a, b) => a.localeCompare(b)), [symbolCategories]);
 
   useEffect(() => {
     if (categoryNames.length > 0 && !activeCategory) {
@@ -373,7 +373,7 @@ export default function ScanPage() {
                       <div className="border rounded-lg p-3 bg-muted/20 space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap gap-1">
-                            {Object.keys(symbolCategories).map((category) => (
+                            {categoryNames.map((category) => (
                               <Button
                                 key={category}
                                 type="button"

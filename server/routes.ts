@@ -19,8 +19,15 @@ export async function registerRoutes(
   app.use((req, res, next) => {
     const host = req.hostname || req.headers.host || '';
     if (host.startsWith('scan.')) {
-      // If accessing from scan subdomain and not already on /scanner, redirect
-      if (!req.path.startsWith('/scanner') && !req.path.startsWith('/api')) {
+      if (
+        !req.path.startsWith('/scanner') &&
+        !req.path.startsWith('/api') &&
+        !req.path.startsWith('/assets') &&
+        !req.path.startsWith('/@') &&
+        !req.path.startsWith('/node_modules') &&
+        !req.path.startsWith('/src') &&
+        !req.path.includes('.')
+      ) {
         return res.redirect('/scanner');
       }
     }

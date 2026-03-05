@@ -430,6 +430,20 @@ export async function registerRoutes(
   });
 
   // Delete a secret (authenticated, owner only)
+  app.post("/api/secrets/:id/renew", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const ttl = req.body.ttl || 3600;
+      const renewed = await storage.renewSecret(req.params.id, userId, ttl);
+      if (!renewed) {
+        return res.status(404).json({ message: "Secret not found or not authorized" });
+      }
+      res.json(renewed);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
   app.delete("/api/secrets/:id", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;

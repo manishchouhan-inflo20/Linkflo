@@ -72,6 +72,7 @@ export interface IStorage {
   incrementSecretViewCount(id: string): Promise<SecretGlyph | undefined>;
   destroySecret(id: string): Promise<boolean>;
   deleteSecret(id: string, userId: string): Promise<boolean>;
+  renewSecret(id: string, userId: string, ttl: number): Promise<SecretGlyph | undefined>;
   cleanupExpiredSecrets(): Promise<number>;
   
   // User Keys
@@ -388,6 +389,21 @@ class DatabaseStorage implements IStorage {
       .where(eq(secretGlyphs.id, id))
       .returning();
     return result.length > 0;
+  }
+
+  async renewSecret(id: string, userId: string, ttl: number): Promise<SecretGlyph | undefined> {
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + ttl * 1000);
+    const result = await db.update(secretGlyphs)
+      .set({ 
+        isDestroyed: false, 
+        viewCount: 0, 
+        expiresAt,
+        createdAt: now,
+      })
+      .where(and(eq(secretGlyphs.id, id), eq(secretGlyphs.userId, userId)))
+      .returning();
+    return result[0];
   }
 
   async deleteSecret(id: string, userId: string): Promise<boolean> {

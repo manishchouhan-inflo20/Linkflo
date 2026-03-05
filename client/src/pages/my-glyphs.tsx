@@ -31,7 +31,8 @@ import {
   Lock,
   Clock,
   AlertTriangle,
-  Palette
+  Palette,
+  RefreshCw
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { GlyphRecord, SecretGlyph, SymbolSet } from "@shared/schema";
@@ -131,6 +132,35 @@ export default function MyGlyphsPage() {
     if (confirm("Are you sure you want to delete this secret? This cannot be undone.")) {
       deleteSecretMutation.mutate(shortCode);
     }
+  };
+
+  const renewSecretMutation = useMutation({
+    mutationFn: async ({ id, ttl }: { id: string; ttl: number }) => {
+      const response = await apiRequest("POST", `/api/secrets/${id}/renew`, { ttl });
+      if (!response.ok) {
+        throw new Error("Failed to renew");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/secrets/mine"] });
+      toast({
+        title: "Renewed",
+        description: "Secret has been renewed successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to renew secret",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleRenewSecret = (e: React.MouseEvent, id: string, ttl: number) => {
+    e.stopPropagation();
+    renewSecretMutation.mutate({ id, ttl: ttl || 3600 });
   };
 
   const formatTimeRemaining = (expiresAt: Date | string | null) => {
@@ -422,9 +452,27 @@ export default function MyGlyphsPage() {
                             </div>
                           </div>
 
-                          <div className="text-xs text-center text-muted-foreground">
-                            Click to view details
-                          </div>
+                          {isExpired ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="w-full gap-2 border-green-500/50 text-green-600 hover:bg-green-50 dark:hover:bg-green-950/30"
+                              onClick={(e) => handleRenewSecret(e, secret.id, secret.ttl || 3600)}
+                              disabled={renewSecretMutation.isPending}
+                              data-testid={`button-renew-secret-${secret.id}`}
+                            >
+                              {renewSecretMutation.isPending ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                              ) : (
+                                <RefreshCw className="w-4 h-4" />
+                              )}
+                              Renew
+                            </Button>
+                          ) : (
+                            <div className="text-xs text-center text-muted-foreground">
+                              Click to view details
+                            </div>
+                          )}
                         </CardContent>
                       </Card>
                     </motion.div>

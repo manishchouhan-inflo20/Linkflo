@@ -2,6 +2,7 @@ import { useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Copy, Download, Share2, Image, Loader2, Check } from "lucide-react";
+import * as QRCode from "qrcode";
 
 interface SecretGlyphImageShareProps {
   shortCode: string;
@@ -20,8 +21,8 @@ export function SecretGlyphImageShare({ shortCode, glyphSequence, passphrase, si
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
 
-    const width = 800;
-    const height = 500;
+    const width = 900;
+    const height = 620;
     const padding = 40;
 
     canvas.width = width;
@@ -67,23 +68,76 @@ export function SecretGlyphImageShare({ shortCode, glyphSequence, passphrase, si
       ctx.fillText(symbol, x, glyphY + glyphSize / 3);
     });
 
+    const prefillParam = encodeURIComponent(glyphSequence.join(","));
+    const scanUrl = `${siteUrl}/scan?g=${prefillParam}`;
+    const qrSize = 140;
+    const qrX = width - padding - qrSize - 20;
+    const qrY = height - qrSize - padding - 40;
+    const textAreaWidth = qrX - padding - 20;
+    const textCenterX = padding + textAreaWidth / 2;
+
+    try {
+      const qrDataUrl = await QRCode.toDataURL(scanUrl, {
+        width: qrSize,
+        margin: 1,
+        color: { dark: "#c4b5fd", light: "#00000000" },
+        errorCorrectionLevel: "M",
+      });
+
+      const qrImage = new window.Image();
+      await new Promise<void>((resolve, reject) => {
+        qrImage.onload = () => resolve();
+        qrImage.onerror = reject;
+        qrImage.src = qrDataUrl;
+      });
+
+      ctx.fillStyle = "rgba(168, 85, 247, 0.08)";
+      ctx.beginPath();
+      ctx.roundRect(qrX - 10, qrY - 10, qrSize + 20, qrSize + 20, 12);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(168, 85, 247, 0.2)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(qrX - 10, qrY - 10, qrSize + 20, qrSize + 20, 12);
+      ctx.stroke();
+
+      ctx.drawImage(qrImage, qrX, qrY, qrSize, qrSize);
+
+      ctx.fillStyle = "#64748b";
+      ctx.font = "11px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Scan to decode", qrX + qrSize / 2, qrY + qrSize + 18);
+    } catch {
+    }
+
+    const infoY = height - qrSize - padding - 10;
+
     ctx.fillStyle = "#94a3b8";
     ctx.font = "16px system-ui, -apple-system, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("To decrypt this secret, open the link below:", width / 2, height - 100);
+    ctx.fillText("To decrypt this secret, visit:", textCenterX, infoY);
 
     ctx.fillStyle = "#c4b5fd";
     ctx.font = "bold 16px system-ui, -apple-system, sans-serif";
     const displayUrl = `${siteUrl}/secret/${shortCode}`;
-    ctx.fillText(displayUrl, width / 2, height - 75);
+    const maxTextWidth = textAreaWidth - 20;
+    let urlText = displayUrl.replace(/^https?:\/\//, "");
+    if (ctx.measureText(urlText).width > maxTextWidth) {
+      while (ctx.measureText(urlText + "…").width > maxTextWidth && urlText.length > 10) {
+        urlText = urlText.slice(0, -1);
+      }
+      urlText += "…";
+    }
+    ctx.fillText(urlText, textCenterX, infoY + 25);
 
     ctx.fillStyle = "#64748b";
     ctx.font = "14px system-ui, -apple-system, sans-serif";
-    ctx.fillText("The full link with decryption key must be shared securely", width / 2, height - 50);
+    ctx.fillText("The full link with key must be shared securely", textCenterX, infoY + 50);
 
     ctx.fillStyle = "#475569";
     ctx.font = "12px system-ui, -apple-system, sans-serif";
-    ctx.fillText("End-to-end encrypted by LinkFlo", width / 2, height - 25);
+    ctx.fillText(`E2E encrypted by LinkFlo · ${shortCode}`, textCenterX, infoY + 75);
 
     return new Promise((resolve) => {
       canvas.toBlob((blob) => resolve(blob), "image/png", 1.0);

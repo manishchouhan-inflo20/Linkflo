@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { ScanLine, ExternalLink, Loader2, X, Plus, ArrowRight, Upload, Camera, ChevronDown, ChevronUp, Maximize2 } from "lucide-react";
 import { CameraCapture } from "@/components/camera-capture";
-import { Link } from "wouter";
+import { Link, useSearch } from "wouter";
 import { Checkbox } from "@/components/ui/checkbox";
 import { getSymbolName } from "@/lib/symbol-names";
 import type { GlyphRecord, SymbolSet } from "@shared/schema";
@@ -50,6 +50,15 @@ export default function ScanPage() {
       setActiveCategory(categoryNames[0]);
     }
   }, [categoryNames, activeCategory]);
+
+  const searchString = useSearch();
+  useEffect(() => {
+    const params = new URLSearchParams(searchString);
+    const glyphs = params.get("g");
+    if (glyphs && glyphInput.length === 0) {
+      setGlyphInput(glyphs.split(",").filter(Boolean));
+    }
+  }, [searchString]);
 
   const handleImageFile = (file: File) => {
     if (!file.type.startsWith("image/")) {

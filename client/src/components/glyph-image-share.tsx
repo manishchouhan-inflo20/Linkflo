@@ -69,7 +69,8 @@ export function GlyphImageShare({ glyph, siteUrl }: GlyphImageShareProps) {
       ctx.fillText(symbol, x, glyphY + glyphSize / 3);
     });
 
-    const scanUrl = `${siteUrl}/scan`;
+    const prefillParam = encodeURIComponent(glyph.glyphSequence.join(","));
+    const scanUrl = `${siteUrl}/scan?g=${prefillParam}`;
     const qrSize = 140;
     const qrX = width - padding - qrSize - 20;
     const qrY = height - qrSize - padding - 40;

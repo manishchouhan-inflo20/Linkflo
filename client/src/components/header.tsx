@@ -57,8 +57,8 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container mx-auto flex h-14 items-center justify-between gap-4 px-4">
-        <div className="flex items-center gap-6">
+      <div className="container mx-auto flex h-14 items-center gap-4 px-4">
+        <div className="flex items-center gap-6 flex-1">
           {/* Mobile menu button */}
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <SheetTrigger asChild>
@@ -139,7 +139,7 @@ export function Header() {
           </Button>
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-1 justify-end">
           <ThemeToggle />
 
           {isLoading ? (

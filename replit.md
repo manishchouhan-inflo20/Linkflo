@@ -91,7 +91,7 @@ shared/
 - **Frontend**: React, TanStack Query, Wouter, Framer Motion, Tailwind CSS
 - **Backend**: Express.js, Drizzle ORM
 - **Database**: PostgreSQL (Neon)
-- **Auth**: Replit Auth (OpenID Connect)
+- **Auth**: Inflo SSO (OAuth 2.0 Authorization Code)
 - **Styling**: shadcn/ui components
 
 ## Development

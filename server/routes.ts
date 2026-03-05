@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { type Server } from "http";
-import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
+import { setupAuth, registerAuthRoutes, isAuthenticated, optionalAuth } from "./replit_integrations/auth";
 import { storage } from "./storage";
 import { encodeUrlSchema, decodeGlyphSchema, insertSymbolSetSchema, insertInflotypeSchema, encodeSecretSchema, decodeSecretSchema, insertUserKeySchema } from "@shared/schema";
 import { ZodError } from "zod";
@@ -212,7 +212,7 @@ export async function registerRoutes(
   // ===== Glyph Encoding/Decoding API =====
   
   // Encode URL to glyphs
-  app.post("/api/encode", async (req: any, res) => {
+  app.post("/api/encode", optionalAuth, async (req: any, res) => {
     try {
       const input = encodeUrlSchema.parse(req.body);
       const userId = req.user?.claims?.sub;

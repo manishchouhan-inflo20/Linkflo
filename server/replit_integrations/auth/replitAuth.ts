@@ -136,6 +136,16 @@ export async function setupAuth(app: Express) {
   });
 }
 
+export const optionalAuth: RequestHandler = async (req, res, next) => {
+  const userId = (req.session as any)?.userId;
+  if (userId) {
+    (req as any).user = {
+      claims: { sub: userId },
+    };
+  }
+  return next();
+};
+
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
   const userId = (req.session as any)?.userId;
 

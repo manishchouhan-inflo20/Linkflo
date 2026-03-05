@@ -9,7 +9,6 @@ import { CameraCapture } from "@/components/camera-capture";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { ScanLine, ExternalLink, Loader2, X, Plus, ArrowRight, Upload, Camera, ChevronDown, ChevronUp, ArrowLeft, Sparkles } from "lucide-react";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { getSymbolName } from "@/lib/symbol-names";
 import { Link } from "wouter";
@@ -25,7 +24,6 @@ export default function ScannerPage() {
   const [isDragging, setIsDragging] = useState(false);
   const [showSymbolPicker, setShowSymbolPicker] = useState(true);
   const [activeCategory, setActiveCategory] = useState<string>("");
-  const [showPickerNames, setShowPickerNames] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
   const [symbolFilter, setSymbolFilter] = useState("");
   const dropZoneRef = useRef<HTMLDivElement>(null);
@@ -400,19 +398,8 @@ export default function ScannerPage() {
                             </Button>
                           ))}
                         </div>
-                        <div className="flex items-center gap-2">
-                          <Checkbox
-                            id="show-picker-names-fullscreen"
-                            checked={showPickerNames}
-                            onCheckedChange={(checked) => setShowPickerNames(checked === true)}
-                            data-testid="checkbox-show-picker-names-fullscreen"
-                          />
-                          <Label htmlFor="show-picker-names-fullscreen" className="cursor-pointer">
-                            Show Names
-                          </Label>
-                        </div>
                       </div>
-                      <div className={`grid gap-2 ${showPickerNames ? 'grid-cols-4 sm:grid-cols-5' : 'grid-cols-6 sm:grid-cols-8'} max-h-60 overflow-y-auto`}>
+                      <div className="grid gap-2 grid-cols-4 sm:grid-cols-5 max-h-60 overflow-y-auto">
                         {filteredSymbols.length === 0 && symbolFilter.trim() && (
                           <p className="text-sm text-muted-foreground col-span-full text-center py-2">No symbols match "{symbolFilter}"</p>
                         )}
@@ -422,15 +409,13 @@ export default function ScannerPage() {
                             type="button"
                             variant="outline"
                             onClick={() => addSymbolFromPicker(symbol)}
-                            className={`hover-elevate flex flex-col items-center justify-center ${showPickerNames ? 'h-20 p-2' : 'h-14 p-0'}`}
+                            className="hover-elevate flex flex-col items-center justify-center h-20 p-2"
                             data-testid={`button-symbol-${idx}-fullscreen`}
                           >
-                            <span className={showPickerNames ? 'text-2xl' : 'text-3xl'}>{symbol}</span>
-                            {showPickerNames && (
-                              <span className="text-[10px] text-muted-foreground truncate max-w-full leading-tight mt-1">
-                                {getSymbolName(symbol)}
-                              </span>
-                            )}
+                            <span className="text-2xl">{symbol}</span>
+                            <span className="text-[10px] text-muted-foreground truncate max-w-full leading-tight mt-1">
+                              {getSymbolName(symbol)}
+                            </span>
                           </Button>
                         ))}
                       </div>

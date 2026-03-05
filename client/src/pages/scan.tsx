@@ -12,7 +12,6 @@ import { apiRequest } from "@/lib/queryClient";
 import { ScanLine, ExternalLink, Loader2, X, Plus, ArrowRight, Upload, Camera, ChevronDown, ChevronUp, Maximize2 } from "lucide-react";
 import { CameraCapture } from "@/components/camera-capture";
 import { Link, useSearch } from "wouter";
-import { Checkbox } from "@/components/ui/checkbox";
 import { getSymbolName } from "@/lib/symbol-names";
 import type { GlyphRecord, SymbolSet } from "@shared/schema";
 
@@ -26,7 +25,6 @@ export default function ScanPage() {
   const [isDragging, setIsDragging] = useState(false);
   const [showSymbolPicker, setShowSymbolPicker] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string>("");
-  const [showPickerNames, setShowPickerNames] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
   const [symbolFilter, setSymbolFilter] = useState("");
   const dropZoneRef = useRef<HTMLDivElement>(null);
@@ -417,19 +415,8 @@ export default function ScanPage() {
                               </Button>
                             ))}
                           </div>
-                          <div className="flex items-center gap-2">
-                            <Checkbox
-                              id="show-picker-names"
-                              checked={showPickerNames}
-                              onCheckedChange={(checked) => setShowPickerNames(checked === true)}
-                              data-testid="checkbox-show-picker-names"
-                            />
-                            <Label htmlFor="show-picker-names" className="text-xs cursor-pointer">
-                              Show Names
-                            </Label>
-                          </div>
                         </div>
-                        <div className={`flex flex-wrap gap-1 ${showPickerNames ? 'max-h-48' : 'max-h-32'} overflow-y-auto`}>
+                        <div className="flex flex-wrap gap-1 max-h-48 overflow-y-auto">
                           {filteredSymbols.length === 0 && symbolFilter.trim() && (
                             <p className="text-sm text-muted-foreground w-full text-center py-2">No symbols match "{symbolFilter}"</p>
                           )}
@@ -440,15 +427,13 @@ export default function ScanPage() {
                               variant="outline"
                               size="sm"
                               onClick={() => addSymbolFromPicker(symbol)}
-                              className={`hover-elevate flex flex-col items-center justify-center ${showPickerNames ? 'w-24 h-20 p-1' : 'w-14 h-14 p-0'}`}
+                              className="hover-elevate flex flex-col items-center justify-center w-24 h-20 p-1"
                               data-testid={`button-symbol-${idx}`}
                             >
-                              <span className={showPickerNames ? 'text-2xl' : 'text-3xl'}>{symbol}</span>
-                              {showPickerNames && (
-                                <span className="text-[9px] text-muted-foreground truncate max-w-full leading-tight">
-                                  {getSymbolName(symbol)}
-                                </span>
-                              )}
+                              <span className="text-2xl">{symbol}</span>
+                              <span className="text-[9px] text-muted-foreground truncate max-w-full leading-tight">
+                                {getSymbolName(symbol)}
+                              </span>
                             </Button>
                           ))}
                         </div>

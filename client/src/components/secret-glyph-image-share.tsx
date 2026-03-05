@@ -150,16 +150,31 @@ export function SecretGlyphImageShare({ shortCode, glyphSequence, passphrase, si
       const blob = await generateImage();
       if (!blob) throw new Error("Failed to generate image");
 
-      await navigator.clipboard.write([
-        new ClipboardItem({ "image/png": blob })
-      ]);
+      const prefillParam = encodeURIComponent(glyphSequence.join(","));
+      const scanLink = `${siteUrl}/scan?g=${prefillParam}`;
+      const secretLink = `${siteUrl}/secret/${shortCode}`;
+      const glyphText = glyphSequence.join(" ");
+
+      const htmlContent = `<div><p>${glyphText}</p><p><a href="${scanLink}">Decode glyphs</a> · <a href="${secretLink}">View secret</a></p></div>`;
+      const textContent = `${glyphText}\nDecode: ${scanLink}\nView secret: ${secretLink}`;
+
+      const items: Record<string, Blob> = {
+        "image/png": blob,
+      };
+
+      try {
+        items["text/html"] = new Blob([htmlContent], { type: "text/html" });
+        items["text/plain"] = new Blob([textContent], { type: "text/plain" });
+      } catch {}
+
+      await navigator.clipboard.write([new ClipboardItem(items)]);
 
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
 
       toast({
-        title: "Image Copied!",
-        description: "Secret glyph image copied to clipboard",
+        title: "Copied!",
+        description: "Image and links copied to clipboard",
       });
     } catch (error: any) {
       if (error.name === "NotAllowedError") {
@@ -171,7 +186,7 @@ export function SecretGlyphImageShare({ shortCode, glyphSequence, passphrase, si
       } else {
         toast({
           title: "Copy Failed",
-          description: "Could not copy image. Try downloading instead.",
+          description: "Could not copy. Try downloading instead.",
           variant: "destructive",
         });
       }

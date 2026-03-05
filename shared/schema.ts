@@ -283,6 +283,48 @@ export const insertGlyphVisitSchema = createInsertSchema(glyphVisits).omit({
 export type InsertGlyphVisit = z.infer<typeof insertGlyphVisitSchema>;
 export type GlyphVisit = typeof glyphVisits.$inferSelect;
 
+// Audit Log - Comprehensive activity tracking
+export const auditLog = pgTable("audit_log", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+
+  action: varchar("action", { length: 50 }).notNull(),
+  entityType: varchar("entity_type", { length: 30 }).notNull(),
+  entityId: varchar("entity_id", { length: 255 }),
+
+  userId: varchar("user_id").references(() => users.id),
+  sessionHash: varchar("session_hash", { length: 64 }),
+
+  ipHash: varchar("ip_hash", { length: 64 }),
+  country: varchar("country", { length: 2 }),
+  region: varchar("region", { length: 100 }),
+  city: varchar("city", { length: 100 }),
+
+  deviceType: varchar("device_type", { length: 20 }),
+  browser: varchar("browser", { length: 50 }),
+  os: varchar("os", { length: 50 }),
+  userAgent: text("user_agent"),
+
+  referrer: text("referrer"),
+  referrerDomain: varchar("referrer_domain", { length: 255 }),
+
+  metadata: jsonb("metadata"),
+
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_audit_log_action").on(table.action),
+  index("idx_audit_log_entity").on(table.entityType, table.entityId),
+  index("idx_audit_log_user").on(table.userId),
+  index("idx_audit_log_date").on(table.createdAt),
+]);
+
+export const insertAuditLogSchema = createInsertSchema(auditLog).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
+export type AuditLog = typeof auditLog.$inferSelect;
+
 // Admin Settings - System configuration
 export const adminSettings = pgTable("admin_settings", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),

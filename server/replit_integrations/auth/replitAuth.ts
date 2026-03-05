@@ -3,6 +3,7 @@ import type { Express, RequestHandler } from "express";
 import connectPg from "connect-pg-simple";
 import crypto from "crypto";
 import { authStorage } from "./storage";
+import { recordAuditTrail } from "../../lib/visitorTracking";
 
 const INFLO_SSO_BASE = "https://sso.infloapp.com";
 
@@ -118,6 +119,12 @@ export async function setupAuth(app: Express) {
       (req.session as any).expiresAt = tokens.expires_in
         ? Math.floor(Date.now() / 1000) + tokens.expires_in
         : undefined;
+
+      (req as any).user = { claims: { sub: userId } };
+      recordAuditTrail(req, "login", "user", userId, {
+        email: userInfo.email,
+        provider: "inflo_sso",
+      }).catch(() => {});
 
       res.redirect("/");
     } catch (error) {

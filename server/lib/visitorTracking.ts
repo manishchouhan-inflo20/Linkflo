@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { storage } from "../storage";
-import type { InsertGlyphVisit } from "@shared/schema";
+import type { InsertGlyphVisit, InsertAuditLog } from "@shared/schema";
 
 interface VisitorInfo {
   ipHash: string;
@@ -13,6 +13,8 @@ interface VisitorInfo {
   os?: string;
   referrer?: string;
   referrerDomain?: string;
+  userAgent?: string;
+  sessionHash?: string;
 }
 
 function hashIp(ip: string): string {
@@ -90,6 +92,11 @@ export function extractVisitorInfo(req: any): VisitorInfo {
     .update(ipHash + userAgent)
     .digest("hex")
     .substring(0, 32);
+
+  const sessionId = req.sessionID || req.session?.id;
+  const sessionHash = sessionId
+    ? crypto.createHash("sha256").update(sessionId).digest("hex").substring(0, 32)
+    : undefined;
   
   return {
     ipHash,
@@ -102,6 +109,8 @@ export function extractVisitorInfo(req: any): VisitorInfo {
     os,
     referrer,
     referrerDomain,
+    userAgent: userAgent || undefined,
+    sessionHash,
   };
 }
 
@@ -153,4 +162,40 @@ export async function recordSecretVisit(
   };
   
   await storage.recordVisit(visitData);
+}
+
+export async function recordAuditTrail(
+  req: any,
+  action: string,
+  entityType: string,
+  entityId?: string,
+  metadata?: Record<string, unknown>
+): Promise<void> {
+  try {
+    const info = extractVisitorInfo(req);
+    const userId = req.user?.claims?.sub || undefined;
+
+    const auditData: InsertAuditLog = {
+      action,
+      entityType,
+      entityId,
+      userId,
+      sessionHash: info.sessionHash,
+      ipHash: info.ipHash,
+      country: info.country,
+      region: info.region,
+      city: info.city,
+      deviceType: info.deviceType,
+      browser: info.browser,
+      os: info.os,
+      userAgent: info.userAgent,
+      referrer: info.referrer,
+      referrerDomain: info.referrerDomain,
+      metadata: metadata || null,
+    };
+
+    await storage.recordAuditEvent(auditData);
+  } catch (error) {
+    console.error("Audit trail recording failed:", error);
+  }
 }

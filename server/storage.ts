@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { eq, desc, and, lt } from "drizzle-orm";
+import { eq, desc, and, lt, count, sql } from "drizzle-orm";
 import {
   symbolSets,
   inflotypes,
@@ -11,6 +11,7 @@ import {
   userConsents,
   glyphVisits,
   adminSettings,
+  auditLog,
   type InsertSymbolSet,
   type SymbolSet,
   type InsertInflotype,
@@ -32,6 +33,8 @@ import {
   type GlyphVisit,
   type InsertAdminSetting,
   type AdminSetting,
+  type InsertAuditLog,
+  type AuditLog,
 } from "@shared/schema";
 import { detectScript, generateShortCode, encodeUrlToGlyphs, findGlyphMatch } from "./lib/encoding";
 
@@ -100,6 +103,11 @@ export interface IStorage {
     recentVisits: GlyphVisit[];
   }>;
   
+  // Audit Log
+  recordAuditEvent(data: InsertAuditLog): Promise<AuditLog>;
+  getAuditLogs(options?: { limit?: number; offset?: number; action?: string; entityType?: string; userId?: string }): Promise<AuditLog[]>;
+  getAuditLogCount(options?: { action?: string; entityType?: string; userId?: string }): Promise<number>;
+
   // Admin Settings
   getAdminSetting(key: string): Promise<AdminSetting | undefined>;
   setAdminSetting(key: string, value: unknown, description?: string, updatedBy?: string): Promise<AdminSetting>;
@@ -573,6 +581,38 @@ class DatabaseStorage implements IStorage {
   
   async getAllAdminSettings(): Promise<AdminSetting[]> {
     return db.select().from(adminSettings);
+  }
+
+  // Audit Log
+  async recordAuditEvent(data: InsertAuditLog): Promise<AuditLog> {
+    const [entry] = await db.insert(auditLog).values(data).returning();
+    return entry;
+  }
+
+  async getAuditLogs(options?: { limit?: number; offset?: number; action?: string; entityType?: string; userId?: string }): Promise<AuditLog[]> {
+    const conditions = [];
+    if (options?.action) conditions.push(eq(auditLog.action, options.action));
+    if (options?.entityType) conditions.push(eq(auditLog.entityType, options.entityType));
+    if (options?.userId) conditions.push(eq(auditLog.userId, options.userId));
+
+    const query = db.select().from(auditLog)
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .orderBy(desc(auditLog.createdAt))
+      .limit(options?.limit || 100)
+      .offset(options?.offset || 0);
+
+    return query;
+  }
+
+  async getAuditLogCount(options?: { action?: string; entityType?: string; userId?: string }): Promise<number> {
+    const conditions = [];
+    if (options?.action) conditions.push(eq(auditLog.action, options.action));
+    if (options?.entityType) conditions.push(eq(auditLog.entityType, options.entityType));
+    if (options?.userId) conditions.push(eq(auditLog.userId, options.userId));
+
+    const [result] = await db.select({ total: count() }).from(auditLog)
+      .where(conditions.length > 0 ? and(...conditions) : undefined);
+    return result?.total || 0;
   }
 }
 

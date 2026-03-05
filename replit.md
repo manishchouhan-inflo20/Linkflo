@@ -53,6 +53,7 @@ shared/
 - **secret_glyphs**: Encrypted secret messages with self-destruct capabilities
 - **language_stats**: Usage analytics per language
 - **blockchain_batches**: VIP batch anchoring records
+- **audit_log**: Comprehensive activity audit trail (actions, user, device, location, metadata)
 
 ## API Endpoints
 
@@ -70,6 +71,7 @@ shared/
 - `GET /api/secrets/mine` - User's secret glyph records
 - `POST /api/secrets/encode` - Create encrypted secret message
 - `GET /api/secrets/:shortCode` - View encrypted secret
+- `POST /api/secrets/:id/renew` - Renew expired secret
 - `DELETE /api/secrets/:shortCode` - Delete secret (owner only)
 
 ## Default Symbol Sets
@@ -164,6 +166,14 @@ End-to-end encrypted messaging that transforms confidential messages into beauti
 - Links to Disclaimer, Privacy Policy, and Legal index
 
 ## Recent Changes
+
+- Mar 2026: Comprehensive audit trail system
+  - New `audit_log` table tracking all user actions with full context
+  - Tracks: glyph create/decode/resolve/delete, secret create/view/renew/delete, symbol set create/delete, login
+  - Records: user ID, session hash, IP hash, geolocation (country/region/city), device type, browser, OS, user agent, referrer
+  - Action-specific metadata stored as JSONB (short codes, URLs, settings used)
+  - Added `optionalAuth` middleware for public routes to associate logged-in users
+  - Added secret renewal feature (POST `/api/secrets/:id/renew`)
 
 - Feb 2026: Legal compliance with disclaimer, privacy policy, and consent management
   - Added user_consents table for audit trail

@@ -5,7 +5,7 @@ import { storage } from "./storage";
 import { encodeUrlSchema, decodeGlyphSchema, insertSymbolSetSchema, insertInflotypeSchema, encodeSecretSchema, decodeSecretSchema, insertUserKeySchema } from "@shared/schema";
 import { ZodError } from "zod";
 import { checkUrlSecurity } from "./lib/urlSecurity";
-import { recordGlyphVisit, recordSecretVisit } from "./lib/visitorTracking";
+import { recordGlyphVisit, recordSecretVisit, recordAuditTrail } from "./lib/visitorTracking";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -85,6 +85,11 @@ export async function registerRoutes(
       const userId = req.user.claims.sub;
       const validatedData = insertSymbolSetSchema.parse({ ...req.body, createdBy: userId });
       const set = await storage.createSymbolSet(validatedData);
+      recordAuditTrail(req, "create", "symbol_set", set.id, {
+        name: set.name,
+        script: set.script,
+        symbolCount: set.symbolCount,
+      }).catch(() => {});
       res.status(201).json(set);
     } catch (error: any) {
       if (error?.code === '23505' && error?.constraint === 'symbol_sets_codeword_key') {
@@ -165,6 +170,12 @@ export async function registerRoutes(
       if (!deleted) {
         return res.status(404).json({ message: "Symbol set not found or not authorized" });
       }
+
+      recordAuditTrail(req, "delete", "symbol_set", id, {
+        name: symbolSet.name,
+        affectedGlyphs: affectedCount,
+        action: action || "none",
+      }).catch(() => {});
       
       res.json({ success: true, affectedGlyphs: affectedCount });
     } catch (error) {
@@ -203,6 +214,9 @@ export async function registerRoutes(
       const userId = req.user.claims.sub;
       const validatedData = insertInflotypeSchema.parse({ ...req.body, createdBy: userId });
       const inflotype = await storage.createInflotype(validatedData);
+      recordAuditTrail(req, "create", "inflotype", inflotype.id, {
+        name: inflotype.name,
+      }).catch(() => {});
       res.status(201).json(inflotype);
     } catch (error) {
       handleError(res, error);
@@ -243,6 +257,15 @@ export async function registerRoutes(
         ...input,
         createdBy: userId,
       });
+
+      recordAuditTrail(req, "create", "glyph", result.id, {
+        shortCode: result.shortCode,
+        originalUrl: input.url,
+        symbolSetId: input.symbolSetId,
+        glyphCount: result.glyphSequence.length,
+        script: result.script,
+        isVip: input.isVip,
+      }).catch(() => {});
       
       res.json(result);
     } catch (error) {
@@ -251,7 +274,7 @@ export async function registerRoutes(
   });
 
   // Decode glyphs to URL
-  app.post("/api/decode", async (req, res) => {
+  app.post("/api/decode", optionalAuth, async (req: any, res) => {
     try {
       const input = decodeGlyphSchema.parse(req.body);
       const result = await storage.decodeGlyphs(input);
@@ -259,6 +282,12 @@ export async function registerRoutes(
       if (!result) {
         return res.status(404).json({ message: "No matching URL found" });
       }
+
+      recordAuditTrail(req, "decode", "glyph", result.id, {
+        shortCode: result.shortCode,
+        glyphCount: input.glyphs.length,
+        script: input.script,
+      }).catch(() => {});
       
       res.json(result);
     } catch (error) {
@@ -282,6 +311,11 @@ export async function registerRoutes(
       recordGlyphVisit(req, record.id, userId).catch(err => 
         console.error("Failed to record visit:", err)
       );
+
+      recordAuditTrail(req, "resolve", "glyph", record.id, {
+        shortCode: req.params.shortCode,
+        originalUrl: record.originalUrl,
+      }).catch(() => {});
       
       res.json({ url: record.originalUrl });
     } catch (error) {
@@ -310,6 +344,7 @@ export async function registerRoutes(
       if (!deleted) {
         return res.status(404).json({ message: "Glyph not found or not authorized" });
       }
+      recordAuditTrail(req, "delete", "glyph", req.params.id).catch(() => {});
       res.json({ success: true });
     } catch (error) {
       handleError(res, error);
@@ -348,6 +383,14 @@ export async function registerRoutes(
       const userId = req.user.claims.sub;
       const input = encodeSecretSchema.parse(req.body);
       const secret = await storage.createSecretGlyph({ ...input, userId });
+      recordAuditTrail(req, "create", "secret", secret.id, {
+        shortCode: secret.shortCode,
+        accessMode: input.accessMode,
+        destructMode: input.destructMode,
+        maxViews: input.maxViews,
+        ttl: input.ttl,
+        glyphCount: secret.glyphSequence.length,
+      }).catch(() => {});
       res.status(201).json(secret);
     } catch (error) {
       handleError(res, error);
@@ -411,6 +454,13 @@ export async function registerRoutes(
       recordSecretVisit(req, secret.id, userId).catch(err => 
         console.error("Failed to record secret visit:", err)
       );
+
+      recordAuditTrail(req, "view", "secret", secret.id, {
+        shortCode: req.params.shortCode,
+        accessMode: secret.accessMode,
+        viewCount: (secret.viewCount || 0) + 1,
+        maxViews: secret.maxViews,
+      }).catch(() => {});
       
       // Return the secret payload
       res.json({
@@ -438,6 +488,11 @@ export async function registerRoutes(
       if (!renewed) {
         return res.status(404).json({ message: "Secret not found or not authorized" });
       }
+      recordAuditTrail(req, "renew", "secret", req.params.id, {
+        shortCode: renewed.shortCode,
+        ttl,
+        newExpiresAt: renewed.expiresAt,
+      }).catch(() => {});
       res.json(renewed);
     } catch (error) {
       handleError(res, error);
@@ -451,6 +506,7 @@ export async function registerRoutes(
       if (!deleted) {
         return res.status(404).json({ message: "Secret not found or not authorized" });
       }
+      recordAuditTrail(req, "delete", "secret", req.params.id).catch(() => {});
       res.json({ success: true });
     } catch (error) {
       handleError(res, error);
@@ -476,6 +532,10 @@ export async function registerRoutes(
       const userId = req.user.claims.sub;
       const validatedData = insertUserKeySchema.parse({ ...req.body, userId });
       const key = await storage.createUserKey(validatedData);
+      recordAuditTrail(req, "create", "user_key", key.id, {
+        label: key.label,
+        keyType: key.keyType,
+      }).catch(() => {});
       res.status(201).json(key);
     } catch (error) {
       handleError(res, error);
@@ -490,6 +550,7 @@ export async function registerRoutes(
       if (!deleted) {
         return res.status(404).json({ message: "Key not found or not authorized" });
       }
+      recordAuditTrail(req, "delete", "user_key", req.params.id).catch(() => {});
       res.json({ success: true });
     } catch (error) {
       handleError(res, error);

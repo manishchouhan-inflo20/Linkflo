@@ -6,7 +6,7 @@ import { Copy, Download, Share2, Image, Loader2, Check } from "lucide-react";
 interface SecretGlyphImageShareProps {
   shortCode: string;
   glyphSequence: string[];
-  passphrase: string;
+  passphrase?: string;
   siteUrl: string;
 }
 
@@ -163,7 +163,7 @@ export function SecretGlyphImageShare({ shortCode, glyphSequence, passphrase, si
       if (!blob) throw new Error("Failed to generate image");
 
       const file = new File([blob], `linkflo-secret-${shortCode}.png`, { type: "image/png" });
-      const fullUrl = `${siteUrl}/secret/${shortCode}#${passphrase}`;
+      const fullUrl = passphrase ? `${siteUrl}/secret/${shortCode}#${passphrase}` : `${siteUrl}/secret/${shortCode}`;
 
       if (navigator.share && navigator.canShare({ files: [file] })) {
         await navigator.share({

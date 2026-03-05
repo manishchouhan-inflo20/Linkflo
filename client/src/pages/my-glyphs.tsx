@@ -37,6 +37,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import type { GlyphRecord, SecretGlyph, SymbolSet } from "@shared/schema";
 import { GlyphImageShare } from "@/components/glyph-image-share";
+import { SecretGlyphImageShare } from "@/components/secret-glyph-image-share";
 
 export default function MyGlyphsPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -751,6 +752,15 @@ export default function MyGlyphsPage() {
                             : "Unknown"}
                       </p>
                     </div>
+                  </div>
+
+                  <div className="pt-2 border-t">
+                    <p className="text-sm text-muted-foreground mb-2">Share as Image</p>
+                    <SecretGlyphImageShare
+                      shortCode={selectedSecret.shortCode}
+                      glyphSequence={selectedSecret.glyphSequence}
+                      siteUrl={window.location.origin}
+                    />
                   </div>
 
                   <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-900/50 rounded-lg p-3">

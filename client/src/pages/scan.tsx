@@ -28,6 +28,7 @@ export default function ScanPage() {
   const [activeCategory, setActiveCategory] = useState<string>("");
   const [showPickerNames, setShowPickerNames] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
+  const [symbolFilter, setSymbolFilter] = useState("");
   const dropZoneRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -44,6 +45,18 @@ export default function ScanPage() {
   }, [symbolSets]);
 
   const categoryNames = useMemo(() => Object.keys(symbolCategories).sort((a, b) => a.localeCompare(b)), [symbolCategories]);
+
+  const filteredSymbols = useMemo(() => {
+    const symbols = symbolCategories[activeCategory] || [];
+    if (!symbolFilter.trim()) return symbols;
+    const filter = symbolFilter.trim().toLowerCase();
+    return symbols.filter((s) => {
+      if (s.toLowerCase().includes(filter)) return true;
+      const name = getSymbolName(s);
+      if (name && name.toLowerCase().includes(filter)) return true;
+      return false;
+    });
+  }, [symbolCategories, activeCategory, symbolFilter]);
 
   useEffect(() => {
     if (categoryNames.length > 0 && !activeCategory) {
@@ -380,6 +393,14 @@ export default function ScanPage() {
                       className="overflow-hidden"
                     >
                       <div className="border rounded-lg p-3 bg-muted/20 space-y-3">
+                        <Input
+                          type="text"
+                          placeholder="Filter symbols by name or character..."
+                          value={symbolFilter}
+                          onChange={(e) => setSymbolFilter(e.target.value)}
+                          className="text-sm"
+                          data-testid="input-symbol-filter"
+                        />
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap gap-1">
                             {categoryNames.map((category) => (
@@ -409,7 +430,10 @@ export default function ScanPage() {
                           </div>
                         </div>
                         <div className={`flex flex-wrap gap-1 ${showPickerNames ? 'max-h-48' : 'max-h-32'} overflow-y-auto`}>
-                          {(symbolCategories[activeCategory] || []).map((symbol, idx) => (
+                          {filteredSymbols.length === 0 && symbolFilter.trim() && (
+                            <p className="text-sm text-muted-foreground w-full text-center py-2">No symbols match "{symbolFilter}"</p>
+                          )}
+                          {filteredSymbols.map((symbol, idx) => (
                             <Button
                               key={`${symbol}-${idx}`}
                               type="button"

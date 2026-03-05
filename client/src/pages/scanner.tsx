@@ -27,6 +27,7 @@ export default function ScannerPage() {
   const [activeCategory, setActiveCategory] = useState<string>("");
   const [showPickerNames, setShowPickerNames] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
+  const [symbolFilter, setSymbolFilter] = useState("");
   const dropZoneRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -43,6 +44,18 @@ export default function ScannerPage() {
   }, [symbolSets]);
 
   const categoryNames = useMemo(() => Object.keys(symbolCategories), [symbolCategories]);
+
+  const filteredSymbols = useMemo(() => {
+    const symbols = symbolCategories[activeCategory] || [];
+    if (!symbolFilter.trim()) return symbols;
+    const filter = symbolFilter.trim().toLowerCase();
+    return symbols.filter((s) => {
+      if (s.toLowerCase().includes(filter)) return true;
+      const name = getSymbolName(s);
+      if (name && name.toLowerCase().includes(filter)) return true;
+      return false;
+    });
+  }, [symbolCategories, activeCategory, symbolFilter]);
 
   useEffect(() => {
     if (categoryNames.length > 0 && !activeCategory) {
@@ -365,6 +378,13 @@ export default function ScannerPage() {
                     className="overflow-hidden"
                   >
                     <div className="rounded-xl border bg-card/50 p-4 space-y-4">
+                      <Input
+                        type="text"
+                        placeholder="Filter symbols by name or character..."
+                        value={symbolFilter}
+                        onChange={(e) => setSymbolFilter(e.target.value)}
+                        data-testid="input-symbol-filter-fullscreen"
+                      />
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex flex-wrap gap-2">
                           {Object.keys(symbolCategories).map((category) => (
@@ -393,7 +413,10 @@ export default function ScannerPage() {
                         </div>
                       </div>
                       <div className={`grid gap-2 ${showPickerNames ? 'grid-cols-4 sm:grid-cols-5' : 'grid-cols-6 sm:grid-cols-8'} max-h-60 overflow-y-auto`}>
-                        {(symbolCategories[activeCategory] || []).map((symbol, idx) => (
+                        {filteredSymbols.length === 0 && symbolFilter.trim() && (
+                          <p className="text-sm text-muted-foreground col-span-full text-center py-2">No symbols match "{symbolFilter}"</p>
+                        )}
+                        {filteredSymbols.map((symbol, idx) => (
                           <Button
                             key={`${symbol}-${idx}`}
                             type="button"

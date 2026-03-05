@@ -1,7 +1,8 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Copy, Download, Share2, Image, Loader2, Check } from "lucide-react";
+import * as QRCode from "qrcode";
 import type { GlyphRecord } from "@shared/schema";
 
 interface GlyphImageShareProps {
@@ -13,15 +14,14 @@ export function GlyphImageShare({ glyph, siteUrl }: GlyphImageShareProps) {
   const { toast } = useToast();
   const [isGenerating, setIsGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const generateImage = useCallback(async (): Promise<Blob | null> => {
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
 
-    const width = 800;
-    const height = 500;
+    const width = 900;
+    const height = 620;
     const padding = 40;
 
     canvas.width = width;
@@ -44,8 +44,9 @@ export function GlyphImageShare({ glyph, siteUrl }: GlyphImageShareProps) {
     ctx.fillText("LinkFlo Glyph", width / 2, padding + 30);
 
     const glyphSequence = glyph.glyphSequence;
-    const glyphSize = Math.min(60, (width - padding * 2) / glyphSequence.length - 10);
-    const glyphY = height / 2 - 20;
+    const maxGlyphWidth = width - padding * 2 - 20;
+    const glyphSize = Math.min(60, maxGlyphWidth / glyphSequence.length - 10);
+    const glyphY = 180;
 
     ctx.font = `${glyphSize}px system-ui, -apple-system, sans-serif`;
     ctx.textAlign = "center";
@@ -68,22 +69,76 @@ export function GlyphImageShare({ glyph, siteUrl }: GlyphImageShareProps) {
       ctx.fillText(symbol, x, glyphY + glyphSize / 3);
     });
 
+    const scanUrl = `${siteUrl}/scan`;
+    const qrSize = 140;
+    const qrX = width - padding - qrSize - 20;
+    const qrY = height - qrSize - padding - 40;
+    const textAreaWidth = qrX - padding - 20;
+    const textCenterX = padding + textAreaWidth / 2;
+
+    try {
+      const qrDataUrl = await QRCode.toDataURL(scanUrl, {
+        width: qrSize,
+        margin: 1,
+        color: { dark: "#a78bfa", light: "#00000000" },
+        errorCorrectionLevel: "M",
+      });
+
+      const qrImage = new window.Image();
+      await new Promise<void>((resolve, reject) => {
+        qrImage.onload = () => resolve();
+        qrImage.onerror = reject;
+        qrImage.src = qrDataUrl;
+      });
+
+      ctx.fillStyle = "rgba(139, 92, 246, 0.08)";
+      ctx.beginPath();
+      ctx.roundRect(qrX - 10, qrY - 10, qrSize + 20, qrSize + 20, 12);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(139, 92, 246, 0.2)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(qrX - 10, qrY - 10, qrSize + 20, qrSize + 20, 12);
+      ctx.stroke();
+
+      ctx.drawImage(qrImage, qrX, qrY, qrSize, qrSize);
+
+      ctx.fillStyle = "#64748b";
+      ctx.font = "11px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Scan to decode", qrX + qrSize / 2, qrY + qrSize + 18);
+    } catch {
+      // QR failed silently
+    }
+
+    const infoY = height - qrSize - padding - 10;
+
     ctx.fillStyle = "#94a3b8";
     ctx.font = "16px system-ui, -apple-system, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("To decode this glyph, visit:", width / 2, height - 100);
+    ctx.fillText("To decode this glyph, visit:", textCenterX, infoY);
 
     ctx.fillStyle = "#a78bfa";
-    ctx.font = "bold 18px system-ui, -apple-system, sans-serif";
-    ctx.fillText(`${siteUrl}/scan`, width / 2, height - 75);
+    ctx.font = "bold 16px system-ui, -apple-system, sans-serif";
+    const displayUrl = scanUrl.replace(/^https?:\/\//, "");
+    const maxTextWidth = textAreaWidth - 20;
+    let urlText = displayUrl;
+    if (ctx.measureText(urlText).width > maxTextWidth) {
+      while (ctx.measureText(urlText + "…").width > maxTextWidth && urlText.length > 10) {
+        urlText = urlText.slice(0, -1);
+      }
+      urlText += "…";
+    }
+    ctx.fillText(urlText, textCenterX, infoY + 25);
 
     ctx.fillStyle = "#64748b";
     ctx.font = "14px system-ui, -apple-system, sans-serif";
-    ctx.fillText("Enter the symbols above to reveal the hidden URL", width / 2, height - 50);
+    ctx.fillText("Enter the symbols above to reveal the hidden URL", textCenterX, infoY + 50);
 
     ctx.fillStyle = "#475569";
     ctx.font = "12px system-ui, -apple-system, sans-serif";
-    ctx.fillText(`Short code: ${glyph.shortCode}`, width / 2, height - 25);
+    ctx.fillText(`Short code: ${glyph.shortCode}`, textCenterX, infoY + 75);
 
     return new Promise((resolve) => {
       canvas.toBlob((blob) => resolve(blob), "image/png", 1.0);

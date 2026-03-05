@@ -175,7 +175,7 @@ export default function MyGlyphsPage() {
                 Please sign in to view and manage your created glyphs
               </p>
               <Button asChild data-testid="button-login">
-                <a href="/api/login">Sign In with Replit</a>
+                <a href="/api/login">Sign In</a>
               </Button>
             </CardContent>
           </Card>

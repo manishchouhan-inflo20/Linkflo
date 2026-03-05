@@ -281,7 +281,7 @@ export default function CreateSymbolSetPage() {
               Please sign in to create custom symbol sets.
             </p>
             <Button asChild>
-              <a href="/api/login">Sign In with Replit</a>
+              <a href="/api/login">Sign In</a>
             </Button>
           </CardContent>
         </Card>

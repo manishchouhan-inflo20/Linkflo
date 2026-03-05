@@ -1,25 +1,13 @@
-import * as client from "openid-client";
-import { Strategy, type VerifyFunction } from "openid-client/passport";
-
-import passport from "passport";
 import session from "express-session";
 import type { Express, RequestHandler } from "express";
-import memoize from "memoizee";
 import connectPg from "connect-pg-simple";
+import crypto from "crypto";
 import { authStorage } from "./storage";
 
-const getOidcConfig = memoize(
-  async () => {
-    return await client.discovery(
-      new URL(process.env.ISSUER_URL ?? "https://replit.com/oidc"),
-      process.env.REPL_ID!
-    );
-  },
-  { maxAge: 3600 * 1000 }
-);
+const INFLO_SSO_BASE = "https://sso.infloapp.com";
 
 export function getSession() {
-  const sessionTtl = 7 * 24 * 60 * 60 * 1000; // 1 week
+  const sessionTtl = 7 * 24 * 60 * 60 * 1000;
   const pgStore = connectPg(session);
   const sessionStore = new pgStore({
     conString: process.env.DATABASE_URL,
@@ -40,121 +28,124 @@ export function getSession() {
   });
 }
 
-function updateUserSession(
-  user: any,
-  tokens: client.TokenEndpointResponse & client.TokenEndpointResponseHelpers
-) {
-  user.claims = tokens.claims();
-  user.access_token = tokens.access_token;
-  user.refresh_token = tokens.refresh_token;
-  user.expires_at = user.claims?.exp;
+async function exchangeCodeForTokens(code: string, redirectUri: string) {
+  const response = await fetch(`${INFLO_SSO_BASE}/oauth/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: redirectUri,
+      client_id: process.env.INFLO_CLIENT_ID!,
+      client_secret: process.env.INFLO_CLIENT_SECRET!,
+    }),
+  });
+
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(`Token exchange failed: ${error}`);
+  }
+
+  return response.json();
 }
 
-async function upsertUser(claims: any) {
-  await authStorage.upsertUser({
-    id: claims["sub"],
-    email: claims["email"],
-    firstName: claims["first_name"],
-    lastName: claims["last_name"],
-    profileImageUrl: claims["profile_image_url"],
+async function fetchUserInfo(accessToken: string) {
+  const response = await fetch(`${INFLO_SSO_BASE}/oauth/userinfo`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
   });
+
+  if (!response.ok) {
+    throw new Error("Failed to fetch user info from Inflo SSO");
+  }
+
+  return response.json();
 }
 
 export async function setupAuth(app: Express) {
   app.set("trust proxy", 1);
   app.use(getSession());
-  app.use(passport.initialize());
-  app.use(passport.session());
 
-  const config = await getOidcConfig();
+  app.get("/api/login", (req, res) => {
+    const state = crypto.randomBytes(16).toString("hex");
+    (req.session as any).oauthState = state;
 
-  const verify: VerifyFunction = async (
-    tokens: client.TokenEndpointResponse & client.TokenEndpointResponseHelpers,
-    verified: passport.AuthenticateCallback
-  ) => {
-    const user = {};
-    updateUserSession(user, tokens);
-    await upsertUser(tokens.claims());
-    verified(null, user);
-  };
+    const redirectUri = `https://${req.hostname}/api/callback`;
+    const authUrl = new URL(`${INFLO_SSO_BASE}/oauth/authorize`);
+    authUrl.searchParams.set("client_id", process.env.INFLO_CLIENT_ID!);
+    authUrl.searchParams.set("redirect_uri", redirectUri);
+    authUrl.searchParams.set("response_type", "code");
+    authUrl.searchParams.set("scope", "openid profile email");
+    authUrl.searchParams.set("state", state);
 
-  // Keep track of registered strategies
-  const registeredStrategies = new Set<string>();
-
-  // Helper function to ensure strategy exists for a domain
-  const ensureStrategy = (domain: string) => {
-    const strategyName = `replitauth:${domain}`;
-    if (!registeredStrategies.has(strategyName)) {
-      const strategy = new Strategy(
-        {
-          name: strategyName,
-          config,
-          scope: "openid email profile offline_access",
-          callbackURL: `https://${domain}/api/callback`,
-        },
-        verify
-      );
-      passport.use(strategy);
-      registeredStrategies.add(strategyName);
-    }
-  };
-
-  passport.serializeUser((user: Express.User, cb) => cb(null, user));
-  passport.deserializeUser((user: Express.User, cb) => cb(null, user));
-
-  app.get("/api/login", (req, res, next) => {
-    ensureStrategy(req.hostname);
-    passport.authenticate(`replitauth:${req.hostname}`, {
-      prompt: "login consent",
-      scope: ["openid", "email", "profile", "offline_access"],
-    })(req, res, next);
+    res.redirect(authUrl.toString());
   });
 
-  app.get("/api/callback", (req, res, next) => {
-    ensureStrategy(req.hostname);
-    passport.authenticate(`replitauth:${req.hostname}`, {
-      successReturnToOrRedirect: "/",
-      failureRedirect: "/api/login",
-    })(req, res, next);
+  app.get("/api/callback", async (req, res) => {
+    try {
+      const { code, state, error } = req.query;
+
+      if (error) {
+        console.error("Inflo SSO error:", error);
+        return res.redirect("/?auth_error=inflo_callback_failed");
+      }
+
+      if (!code || typeof code !== "string") {
+        return res.redirect("/?auth_error=no_code");
+      }
+
+      const savedState = (req.session as any).oauthState;
+      if (!state || state !== savedState) {
+        return res.redirect("/?auth_error=invalid_state");
+      }
+      delete (req.session as any).oauthState;
+
+      const redirectUri = `https://${req.hostname}/api/callback`;
+      const tokens = await exchangeCodeForTokens(code, redirectUri);
+      const userInfo = await fetchUserInfo(tokens.access_token);
+
+      const userId = userInfo.sub;
+      await authStorage.upsertUser({
+        id: userId,
+        email: userInfo.email,
+        firstName: userInfo.firstName || userInfo.first_name || userInfo.given_name,
+        lastName: userInfo.lastName || userInfo.last_name || userInfo.family_name,
+        profileImageUrl: userInfo.picture || userInfo.profileImageUrl,
+      });
+
+      (req.session as any).userId = userId;
+      (req.session as any).accessToken = tokens.access_token;
+      (req.session as any).refreshToken = tokens.refresh_token;
+      (req.session as any).expiresAt = tokens.expires_in
+        ? Math.floor(Date.now() / 1000) + tokens.expires_in
+        : undefined;
+
+      res.redirect("/");
+    } catch (error) {
+      console.error("Inflo SSO callback error:", error);
+      res.redirect("/?auth_error=token_exchange_failed");
+    }
   });
 
   app.get("/api/logout", (req, res) => {
-    req.logout(() => {
-      res.redirect(
-        client.buildEndSessionUrl(config, {
-          client_id: process.env.REPL_ID!,
-          post_logout_redirect_uri: `${req.protocol}://${req.hostname}`,
-        }).href
-      );
+    req.session.destroy((err) => {
+      if (err) {
+        console.error("Session destroy error:", err);
+      }
+      res.redirect("/");
     });
   });
 }
 
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
-  const user = req.user as any;
+  const userId = (req.session as any)?.userId;
 
-  if (!req.isAuthenticated() || !user.expires_at) {
+  if (!userId) {
     return res.status(401).json({ message: "Unauthorized" });
   }
 
-  const now = Math.floor(Date.now() / 1000);
-  if (now <= user.expires_at) {
-    return next();
-  }
+  (req as any).user = {
+    claims: { sub: userId },
+  };
 
-  const refreshToken = user.refresh_token;
-  if (!refreshToken) {
-    res.status(401).json({ message: "Unauthorized" });
-    return;
-  }
-
-  try {
-    const config = await getOidcConfig();
-    const tokenResponse = await client.refreshTokenGrant(config, refreshToken);
-    updateUserSession(user, tokenResponse);
-    return next();
-  } catch (error) {
-    res.status(401).json({ message: "Unauthorized" });
-    return;
-  }
+  return next();
 };

@@ -105,12 +105,13 @@ export async function setupAuth(app: Express) {
       const userInfo = await fetchUserInfo(tokens.access_token);
 
       const userId = userInfo.sub;
+      console.log("Inflo SSO userInfo fields:", Object.keys(userInfo), JSON.stringify(userInfo));
       await authStorage.upsertUser({
         id: userId,
         email: userInfo.email,
         firstName: userInfo.firstName || userInfo.first_name || userInfo.given_name,
         lastName: userInfo.lastName || userInfo.last_name || userInfo.family_name,
-        profileImageUrl: userInfo.picture || userInfo.profileImageUrl,
+        profileImageUrl: userInfo.picture || userInfo.profileImageUrl || userInfo.avatar || userInfo.avatar_url || userInfo.photo || userInfo.image,
       });
 
       (req.session as any).userId = userId;

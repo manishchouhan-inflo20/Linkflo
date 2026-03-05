@@ -18,6 +18,7 @@ import SecretComposePage from "@/pages/secret-compose";
 import SecretViewPage from "@/pages/secret-view";
 import MySecretsPage from "@/pages/my-secrets";
 import LegalIndex, { DisclaimerPage, PrivacyPage } from "@/pages/legal";
+import DecodePage from "@/pages/decode";
 import AdminDashboard from "@/pages/admin-dashboard";
 import NotFound from "@/pages/not-found";
 
@@ -28,6 +29,7 @@ function Router() {
       <Route path="/generate" component={GeneratePage} />
       <Route path="/scan" component={ScanPage} />
       <Route path="/scanner" component={ScannerPage} />
+      <Route path="/decode" component={DecodePage} />
       <Route path="/my-glyphs" component={MyGlyphsPage} />
       <Route path="/create-symbol-set" component={CreateSymbolSetPage} />
       <Route path="/secret" component={SecretComposePage} />

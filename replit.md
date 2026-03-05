@@ -23,7 +23,8 @@ client/                    # React frontend with Vite
 │   ├── pages/            # Page components
 │   │   ├── landing.tsx          # Home page with features
 │   │   ├── generate.tsx         # URL to glyph converter
-│   │   ├── scan.tsx             # Glyph decoder
+│   │   ├── scan.tsx             # Glyph decoder (original two-column layout)
+│   │   ├── decode.tsx           # Glyph decoder (redesigned single-column layout)
 │   │   └── my-glyphs.tsx        # User's saved glyphs
 │   ├── hooks/            # Custom React hooks
 │   │   └── use-auth.ts          # Authentication hook

@@ -462,10 +462,10 @@ export default function ScanPage() {
                 </div>
               </div>
 
-              <div className="flex gap-2">
+              <div className="flex justify-center gap-2">
                 <Button
                   onClick={handleDecode}
-                  className="flex-1 gap-2"
+                  className="flex-1 max-w-xs gap-2"
                   disabled={glyphInput.length < minGlyphs || decodeMutation.isPending}
                   data-testid="button-decode"
                 >

@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { GlyphRecord, SecretGlyph, SymbolSet } from "@shared/schema";
+import { GlyphImageShare } from "@/components/glyph-image-share";
 
 export default function MyGlyphsPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -660,6 +661,11 @@ export default function MyGlyphsPage() {
                         Visit URL
                       </a>
                     </Button>
+                  </div>
+
+                  <div className="pt-2 border-t">
+                    <p className="text-sm text-muted-foreground mb-2">Share as Image</p>
+                    <GlyphImageShare glyph={selectedGlyph} siteUrl={window.location.origin} />
                   </div>
 
                   <Button

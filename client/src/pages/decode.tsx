@@ -28,6 +28,7 @@ export default function DecodePage() {
   const [showCamera, setShowCamera] = useState(false);
   const [symbolFilter, setSymbolFilter] = useState("");
   const [showCodeword, setShowCodeword] = useState(false);
+  const [decodeError, setDecodeError] = useState<"no_match" | "server_error" | null>(null);
   const dropZoneRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const glyphInputRef = useRef<HTMLInputElement>(null);
@@ -146,7 +147,13 @@ export default function DecodePage() {
         glyphs,
         codeword: codeword.trim() || undefined,
       });
-      if (!response.ok) throw new Error("No matching URL found");
+      if (!response.ok) {
+        const status = response.status;
+        if (status === 404) {
+          throw new Error("no_match");
+        }
+        throw new Error("server_error");
+      }
       return response.json();
     },
     onSuccess: (data: GlyphRecord) => {
@@ -154,16 +161,17 @@ export default function DecodePage() {
       toast({ title: "URL Found!", description: "The glyph sequence has been decoded successfully." });
     },
     onError: (error: Error) => {
-      toast({
-        title: "Not Found",
-        description: error.message || "Could not find a matching URL for this glyph sequence",
-        variant: "destructive",
-      });
+      if (error.message === "no_match") {
+        setDecodeError("no_match");
+      } else {
+        setDecodeError("server_error");
+      }
     },
   });
 
   const addGlyph = () => {
     if (currentGlyph.trim()) {
+      setDecodeError(null);
       setGlyphInput([...glyphInput, currentGlyph.trim()]);
       setCurrentGlyph("");
       glyphInputRef.current?.focus();
@@ -171,10 +179,12 @@ export default function DecodePage() {
   };
 
   const removeGlyph = (index: number) => {
+    setDecodeError(null);
     setGlyphInput(glyphInput.filter((_, i) => i !== index));
   };
 
   const addSymbolFromPicker = (symbol: string) => {
+    setDecodeError(null);
     setGlyphInput([...glyphInput, symbol]);
   };
 
@@ -198,12 +208,14 @@ export default function DecodePage() {
       });
       return;
     }
+    setDecodeError(null);
     decodeMutation.mutate(glyphInput);
   };
 
   const handleReset = () => {
     setGlyphInput([]);
     setResult(null);
+    setDecodeError(null);
     setDroppedImage(null);
     setCurrentGlyph("");
     setCodeword("");
@@ -246,6 +258,55 @@ export default function DecodePage() {
         </div>
 
         <AnimatePresence mode="wait">
+          {decodeError && (
+            <motion.div
+              key="error"
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="rounded-xl border border-orange-200 dark:border-orange-900/50 bg-orange-50 dark:bg-orange-950/20 p-5"
+              data-testid="decode-error-card"
+            >
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-full bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center shrink-0 mt-0.5">
+                  <Search className="w-5 h-5 text-orange-600 dark:text-orange-400" />
+                </div>
+                <div className="space-y-1.5">
+                  <p className="font-medium text-foreground">
+                    {decodeError === "no_match"
+                      ? "No matching link found"
+                      : "Something went wrong"}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {decodeError === "no_match"
+                      ? "We couldn't find a URL for that glyph sequence. Double-check the symbols and their order, or try adding a codeword if the link was created with one."
+                      : "We had trouble reaching the server. Please try again in a moment."}
+                  </p>
+                  <div className="flex gap-2 pt-1">
+                    {decodeError === "no_match" && !showCodeword && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setShowCodeword(true)}
+                        data-testid="button-error-add-codeword"
+                      >
+                        Try with codeword
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setDecodeError(null)}
+                      data-testid="button-error-dismiss"
+                    >
+                      Dismiss
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
           {result && (
             <motion.div
               key="result"

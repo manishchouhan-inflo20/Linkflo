@@ -438,20 +438,19 @@ export default function DecodePage() {
                     exit={{ opacity: 0, scale: 0.7 }}
                     transition={{ duration: 0.15 }}
                   >
-                    <Badge
-                      variant="secondary"
-                      className="text-4xl px-4 py-3 gap-2 font-normal bg-primary/10 border border-primary/20"
+                    <div
+                      className="relative w-16 h-16 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center group"
                       data-testid={`badge-glyph-decode-${index}`}
                     >
-                      {glyph}
+                      <span className="text-3xl">{glyph}</span>
                       <button
                         onClick={() => removeGlyph(index)}
-                        className="hover:text-destructive transition-colors ml-1"
+                        className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-muted border border-border flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-destructive hover:text-destructive-foreground hover:border-destructive transition-all"
                         data-testid={`button-remove-glyph-decode-${index}`}
                       >
-                        <X className="w-4 h-4" />
+                        <X className="w-3 h-3" />
                       </button>
-                    </Badge>
+                    </div>
                   </motion.div>
                 ))}
               </AnimatePresence>

@@ -29,7 +29,6 @@ export default function DecodePage() {
   const [symbolFilter, setSymbolFilter] = useState("");
   const [codesetFilter, setCodesetFilter] = useState("");
   const [showCodeword, setShowCodeword] = useState(false);
-  const [manualEntry, setManualEntry] = useState("");
   const [codesetExpanded, setCodesetExpanded] = useState(false);
   const [decodeError, setDecodeError] = useState<"no_match" | "server_error" | null>(null);
   const dropZoneRef = useRef<HTMLDivElement>(null);
@@ -182,9 +181,13 @@ export default function DecodePage() {
   });
 
   const addGlyph = () => {
-    if (currentGlyph.trim()) {
+    const text = currentGlyph.trim();
+    if (text) {
       setDecodeError(null);
-      setGlyphInput([...glyphInput, currentGlyph.trim()]);
+      const symbols = [...text].filter((ch) => ch.trim());
+      if (symbols.length > 0) {
+        setGlyphInput([...glyphInput, ...symbols]);
+      }
       setCurrentGlyph("");
       glyphInputRef.current?.focus();
     }
@@ -231,18 +234,6 @@ export default function DecodePage() {
     setDroppedImage(null);
     setCurrentGlyph("");
     setCodeword("");
-    setManualEntry("");
-  };
-
-  const handleManualEntryAdd = () => {
-    const text = manualEntry.trim();
-    if (!text) return;
-    const symbols = [...text].filter((ch) => ch.trim());
-    if (symbols.length > 0) {
-      setDecodeError(null);
-      setGlyphInput((prev) => [...prev, ...symbols]);
-      setManualEntry("");
-    }
   };
 
   return (
@@ -465,7 +456,7 @@ export default function DecodePage() {
                 value={currentGlyph}
                 onChange={(e) => setCurrentGlyph(e.target.value)}
                 onKeyPress={handleKeyPress}
-                placeholder={glyphInput.length === 0 ? "Type or pick symbols below..." : "Add more..."}
+                placeholder="Paste or type symbols (e.g. 🌸🎵⭐)"
                 className="border-0 shadow-none focus-visible:ring-0 bg-transparent px-1 text-lg"
                 data-testid="input-glyph-decode"
               />
@@ -516,29 +507,6 @@ export default function DecodePage() {
                 </Button>
               )}
             </div>
-          </div>
-
-          <div className="flex items-center gap-2 mt-2 w-1/2">
-            <Input
-              value={manualEntry}
-              onChange={(e) => setManualEntry(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleManualEntryAdd(); } }}
-              placeholder="Paste or type symbols (e.g. 🌸🎵⭐)"
-              className="text-sm h-9"
-              data-testid="input-manual-entry-decode"
-            />
-            {manualEntry.trim() && (
-              <Button
-                onClick={handleManualEntryAdd}
-                variant="secondary"
-                size="sm"
-                className="shrink-0 gap-1.5"
-                data-testid="button-manual-entry-add"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Add
-              </Button>
-            )}
           </div>
 
           <div className="flex items-center gap-2 mt-3 pt-3 border-t border-border/50">

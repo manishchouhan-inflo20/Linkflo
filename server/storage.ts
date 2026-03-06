@@ -47,6 +47,7 @@ export interface IStorage {
   createSymbolSet(data: InsertSymbolSet): Promise<SymbolSet>;
   deleteSymbolSet(id: string, userId: string): Promise<boolean>;
   getGlyphsBySymbolSet(symbolSetId: string): Promise<GlyphRecord[]>;
+  getTopSymbolSetUsage(limit?: number): Promise<{ symbolSetId: string; usageCount: number }[]>;
   deactivateGlyphsBySymbolSet(symbolSetId: string): Promise<number>;
   replaceGlyphsSymbolSet(oldSymbolSetId: string, newSymbolSetId: string): Promise<number>;
   deleteGlyphsBySymbolSet(symbolSetId: string): Promise<number>;
@@ -157,6 +158,20 @@ class DatabaseStorage implements IStorage {
 
   async getGlyphsBySymbolSet(symbolSetId: string): Promise<GlyphRecord[]> {
     return db.select().from(glyphRecords).where(eq(glyphRecords.symbolSetId, symbolSetId));
+  }
+
+  async getTopSymbolSetUsage(limit: number = 10): Promise<{ symbolSetId: string; usageCount: number }[]> {
+    const results = await db
+      .select({
+        symbolSetId: glyphRecords.symbolSetId,
+        usageCount: count(glyphRecords.id),
+      })
+      .from(glyphRecords)
+      .where(sql`${glyphRecords.symbolSetId} IS NOT NULL`)
+      .groupBy(glyphRecords.symbolSetId)
+      .orderBy(desc(count(glyphRecords.id)))
+      .limit(limit);
+    return results.map(r => ({ symbolSetId: r.symbolSetId!, usageCount: Number(r.usageCount) }));
   }
 
   async deactivateGlyphsBySymbolSet(symbolSetId: string): Promise<number> {

@@ -36,21 +36,31 @@ export default function DecodePage() {
     queryKey: ["/api/symbol-sets"],
   });
 
+  const { data: topUsage = [] } = useQuery<{ symbolSetId: string; usageCount: number }[]>({
+    queryKey: ["/api/symbol-sets/top-usage"],
+  });
+
   const symbolCategories = useMemo(() => {
-    const categories: Record<string, string[]> = {};
+    const categories: Record<string, { symbols: string[]; id: string }> = {};
     symbolSets.forEach((set) => {
-      categories[set.name] = set.symbols;
+      categories[set.name] = { symbols: set.symbols, id: set.id };
     });
     return categories;
   }, [symbolSets]);
 
-  const categoryNames = useMemo(
-    () => Object.keys(symbolCategories).sort((a, b) => a.localeCompare(b)),
-    [symbolCategories]
-  );
+  const categoryNames = useMemo(() => {
+    const usageMap = new Map(topUsage.map((t) => [t.symbolSetId, t.usageCount]));
+    return Object.keys(symbolCategories).sort((a, b) => {
+      const aUsage = usageMap.get(symbolCategories[a].id) || 0;
+      const bUsage = usageMap.get(symbolCategories[b].id) || 0;
+      if (bUsage !== aUsage) return bUsage - aUsage;
+      return a.localeCompare(b);
+    });
+  }, [symbolCategories, topUsage]);
 
   const filteredSymbols = useMemo(() => {
-    const symbols = symbolCategories[activeCategory] || [];
+    const cat = symbolCategories[activeCategory];
+    const symbols = cat?.symbols || [];
     if (!symbolFilter.trim()) return symbols;
     const filter = symbolFilter.trim().toLowerCase();
     return symbols.filter((s) => {
@@ -333,35 +343,39 @@ export default function DecodePage() {
           }`}
           data-testid="glyph-entry-zone"
         >
-          <div className="flex flex-wrap items-center gap-2 min-h-[52px]">
-            <AnimatePresence>
-              {glyphInput.map((glyph, index) => (
-                <motion.div
-                  key={`${glyph}-${index}`}
-                  initial={{ opacity: 0, scale: 0.7 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.7 }}
-                  transition={{ duration: 0.15 }}
-                >
-                  <Badge
-                    variant="secondary"
-                    className="text-xl px-3 py-2 gap-2 font-normal bg-primary/10 border border-primary/20 hover:bg-primary/15 transition-colors"
-                    data-testid={`badge-glyph-decode-${index}`}
+          {glyphInput.length > 0 && (
+            <div className="flex flex-wrap items-center justify-center gap-3 min-h-[60px] py-2">
+              <AnimatePresence>
+                {glyphInput.map((glyph, index) => (
+                  <motion.div
+                    key={`${glyph}-${index}`}
+                    initial={{ opacity: 0, scale: 0.7 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.7 }}
+                    transition={{ duration: 0.15 }}
                   >
-                    {glyph}
-                    <button
-                      onClick={() => removeGlyph(index)}
-                      className="hover:text-destructive transition-colors ml-1"
-                      data-testid={`button-remove-glyph-decode-${index}`}
+                    <Badge
+                      variant="secondary"
+                      className="text-4xl px-4 py-3 gap-2 font-normal bg-primary/10 border border-primary/20"
+                      data-testid={`badge-glyph-decode-${index}`}
                     >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </Badge>
-                </motion.div>
-              ))}
-            </AnimatePresence>
+                      {glyph}
+                      <button
+                        onClick={() => removeGlyph(index)}
+                        className="hover:text-destructive transition-colors ml-1"
+                        data-testid={`button-remove-glyph-decode-${index}`}
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </Badge>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+            </div>
+          )}
 
-            <div className="flex-1 min-w-[120px] flex items-center gap-2">
+          <div className="flex items-center gap-2">
+            <div className="flex-1 flex items-center gap-2">
               <Input
                 ref={glyphInputRef}
                 value={currentGlyph}
@@ -376,7 +390,7 @@ export default function DecodePage() {
                   onClick={addGlyph}
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 shrink-0"
+                  className="shrink-0"
                   data-testid="button-add-glyph-decode"
                 >
                   <Plus className="w-4 h-4" />
@@ -384,7 +398,7 @@ export default function DecodePage() {
               )}
             </div>
 
-            <div className="flex items-center gap-1.5 ml-auto shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <Button
                 onClick={() => setShowCamera(true)}
                 variant="ghost"

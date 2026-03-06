@@ -45,6 +45,15 @@ export async function registerRoutes(
 
   // ===== Symbol Sets API =====
   
+  app.get("/api/symbol-sets/top-usage", async (req, res) => {
+    try {
+      const top = await storage.getTopSymbolSetUsage(10);
+      res.json(top);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
   // Get all public symbol sets
   app.get("/api/symbol-sets", async (req, res) => {
     try {

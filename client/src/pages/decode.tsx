@@ -27,7 +27,9 @@ export default function DecodePage() {
   const [activeCategory, setActiveCategory] = useState<string>("");
   const [showCamera, setShowCamera] = useState(false);
   const [symbolFilter, setSymbolFilter] = useState("");
+  const [codesetFilter, setCodesetFilter] = useState("");
   const [showCodeword, setShowCodeword] = useState(false);
+  const [manualEntry, setManualEntry] = useState("");
   const [decodeError, setDecodeError] = useState<"no_match" | "server_error" | null>(null);
   const dropZoneRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -58,6 +60,12 @@ export default function DecodePage() {
       return a.localeCompare(b);
     });
   }, [symbolCategories, topUsage]);
+
+  const filteredCategoryNames = useMemo(() => {
+    if (!codesetFilter.trim()) return categoryNames;
+    const filter = codesetFilter.trim().toLowerCase();
+    return categoryNames.filter((name) => name.toLowerCase().includes(filter));
+  }, [categoryNames, codesetFilter]);
 
   const filteredSymbols = useMemo((): string[] => {
     const cat = symbolCategories[activeCategory];
@@ -219,6 +227,18 @@ export default function DecodePage() {
     setDroppedImage(null);
     setCurrentGlyph("");
     setCodeword("");
+    setManualEntry("");
+  };
+
+  const handleManualEntryAdd = () => {
+    const text = manualEntry.trim();
+    if (!text) return;
+    const symbols = [...text].filter((ch) => ch.trim());
+    if (symbols.length > 0) {
+      setDecodeError(null);
+      setGlyphInput((prev) => [...prev, ...symbols]);
+      setManualEntry("");
+    }
   };
 
   return (
@@ -495,6 +515,29 @@ export default function DecodePage() {
             </div>
           </div>
 
+          <div className="flex items-center gap-2 mt-2">
+            <Input
+              value={manualEntry}
+              onChange={(e) => setManualEntry(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleManualEntryAdd(); } }}
+              placeholder="Paste or type symbols directly (e.g. 🌸🎵⭐)"
+              className="text-sm h-9"
+              data-testid="input-manual-entry-decode"
+            />
+            {manualEntry.trim() && (
+              <Button
+                onClick={handleManualEntryAdd}
+                variant="secondary"
+                size="sm"
+                className="shrink-0 gap-1.5"
+                data-testid="button-manual-entry-add"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Add
+              </Button>
+            )}
+          </div>
+
           <div className="flex items-center gap-2 mt-3 pt-3 border-t border-border/50">
             <div className="flex items-center gap-2 text-xs text-muted-foreground flex-1">
               <span>{glyphInput.length} glyph{glyphInput.length !== 1 ? "s" : ""}</span>
@@ -558,17 +601,17 @@ export default function DecodePage() {
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                   type="text"
-                  placeholder="Filter symbols..."
-                  value={symbolFilter}
-                  onChange={(e) => setSymbolFilter(e.target.value)}
+                  placeholder="Filter code sets..."
+                  value={codesetFilter}
+                  onChange={(e) => setCodesetFilter(e.target.value)}
                   className="pl-9 text-sm h-9"
-                  data-testid="input-symbol-filter-decode"
+                  data-testid="input-codeset-filter-decode"
                 />
               </div>
             </div>
 
             <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
-              {categoryNames.map((category) => (
+              {filteredCategoryNames.map((category) => (
                 <button
                   key={category}
                   onClick={() => { setActiveCategory(category); setSymbolFilter(""); }}
@@ -582,6 +625,23 @@ export default function DecodePage() {
                   {category}
                 </button>
               ))}
+              {filteredCategoryNames.length === 0 && codesetFilter.trim() && (
+                <p className="text-xs text-muted-foreground py-1">No code sets match "{codesetFilter}"</p>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  type="text"
+                  placeholder="Filter symbols..."
+                  value={symbolFilter}
+                  onChange={(e) => setSymbolFilter(e.target.value)}
+                  className="pl-9 text-sm h-9"
+                  data-testid="input-symbol-filter-decode"
+                />
+              </div>
             </div>
           </div>
 

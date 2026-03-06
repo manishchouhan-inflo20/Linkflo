@@ -30,6 +30,7 @@ export default function DecodePage() {
   const [codesetFilter, setCodesetFilter] = useState("");
   const [showCodeword, setShowCodeword] = useState(false);
   const [codesetExpanded, setCodesetExpanded] = useState(false);
+  const [symbolsExpanded, setSymbolsExpanded] = useState(true);
   const [decodeError, setDecodeError] = useState<"no_match" | "server_error" | null>(null);
   const dropZoneRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -636,36 +637,50 @@ export default function DecodePage() {
           </div>
 
           <div className="border-t">
-            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-px bg-border/30">
-              {filteredSymbols.length === 0 && symbolFilter.trim() && (
-                <p className="col-span-full text-sm text-muted-foreground text-center py-8">
-                  No symbols match "{symbolFilter}"
-                </p>
-              )}
-              {filteredSymbols.length === 0 && !symbolFilter.trim() && (
-                <p className="col-span-full text-sm text-muted-foreground text-center py-8">
-                  Select a category above
-                </p>
-              )}
-              {(filteredSymbols || []).slice(0, 64).map((symbol, idx) => (
-                <button
-                  key={`${symbol}-${idx}`}
-                  onClick={() => addSymbolFromPicker(symbol)}
-                  className="flex flex-col items-center justify-center py-3 px-1 bg-card hover:bg-primary/5 active:bg-primary/10 transition-colors group"
-                  data-testid={`symbol-pick-${idx}`}
-                >
-                  <span className="text-2xl group-hover:scale-110 transition-transform">{symbol}</span>
-                  <span className="text-[9px] text-muted-foreground truncate max-w-full leading-tight mt-1">
-                    {getSymbolName(symbol)}
-                  </span>
-                </button>
-              ))}
-            </div>
-            {filteredSymbols.length > 64 && (
-              <div className="text-center py-2 text-xs text-muted-foreground border-t">
-                Showing 64 of {filteredSymbols.length} — use filter to narrow down
+            {symbolsExpanded && (
+              <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-px bg-border/30">
+                {filteredSymbols.length === 0 && symbolFilter.trim() && (
+                  <p className="col-span-full text-sm text-muted-foreground text-center py-8">
+                    No symbols match "{symbolFilter}"
+                  </p>
+                )}
+                {filteredSymbols.length === 0 && !symbolFilter.trim() && (
+                  <p className="col-span-full text-sm text-muted-foreground text-center py-8">
+                    Select a category above
+                  </p>
+                )}
+                {(filteredSymbols || []).map((symbol, idx) => (
+                  <button
+                    key={`${symbol}-${idx}`}
+                    onClick={() => addSymbolFromPicker(symbol)}
+                    className="flex flex-col items-center justify-center py-3 px-1 bg-card hover:bg-primary/5 active:bg-primary/10 transition-colors group"
+                    data-testid={`symbol-pick-${idx}`}
+                  >
+                    <span className="text-2xl group-hover:scale-110 transition-transform">{symbol}</span>
+                    <span className="text-[9px] text-muted-foreground truncate max-w-full leading-tight mt-1">
+                      {getSymbolName(symbol)}
+                    </span>
+                  </button>
+                ))}
               </div>
             )}
+            <button
+              onClick={() => setSymbolsExpanded(!symbolsExpanded)}
+              className="w-full flex items-center justify-center gap-1.5 py-2 text-xs text-primary/70 hover:text-primary hover:bg-muted/30 transition-colors border-t"
+              data-testid="button-toggle-symbols"
+            >
+              {symbolsExpanded ? (
+                <>
+                  <ChevronUp className="w-3.5 h-3.5" />
+                  Collapse symbols
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="w-3.5 h-3.5" />
+                  Show symbols ({filteredSymbols.length})
+                </>
+              )}
+            </button>
           </div>
         </div>
 

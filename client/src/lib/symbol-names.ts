@@ -1659,6 +1659,25 @@ const symbolNames: Record<string, string> = {
   "🐍": "snake"
 };
 
+const psButtonColors: Record<string, string> = {
+  "✕": "#2E6DB4",
+  "○": "#EE3535",
+  "□": "#D94FA3",
+  "△": "#3FA75B",
+};
+
+export function getPlayStationColor(symbol: string): string | null {
+  if (psButtonColors[symbol]) return psButtonColors[symbol];
+  for (const [btn, color] of Object.entries(psButtonColors)) {
+    if (symbol.includes(btn)) return color;
+  }
+  return null;
+}
+
+export function isPlayStationSymbol(symbol: string): boolean {
+  return getPlayStationColor(symbol) !== null;
+}
+
 export function getSymbolName(symbol: string): string {
   if (symbolNames[symbol]) {
     return symbolNames[symbol];

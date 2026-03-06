@@ -235,6 +235,64 @@ export default function DecodePage() {
           </p>
         </div>
 
+        <AnimatePresence mode="wait">
+          {result && (
+            <motion.div
+              key="result"
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="rounded-xl border bg-card p-6 space-y-4"
+              data-testid="decode-result-card"
+            >
+              <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                <Link2 className="w-4 h-4" />
+                Decoded Result
+              </div>
+
+              <div className="flex justify-center">
+                <GlyphDisplay
+                  glyphs={result.glyphSequence}
+                  script={result.script}
+                  size="md"
+                  animated={false}
+                />
+              </div>
+
+              <div className="p-4 rounded-lg bg-muted/40 break-all text-center">
+                <p className="text-xs text-muted-foreground mb-1.5">Original URL</p>
+                <a
+                  href={result.originalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary hover:underline inline-flex items-center gap-2 font-medium"
+                  data-testid="link-decoded-url-result"
+                >
+                  {result.originalUrl}
+                  <ExternalLink className="w-4 h-4 shrink-0" />
+                </a>
+              </div>
+
+              <div className="flex gap-2">
+                <Button asChild className="flex-1 gap-2" data-testid="button-visit-url">
+                  <a href={result.originalUrl} target="_blank" rel="noopener noreferrer">
+                    Visit URL
+                    <ArrowRight className="w-4 h-4" />
+                  </a>
+                </Button>
+                <Button variant="outline" onClick={handleReset} data-testid="button-decode-again">
+                  Decode Another
+                </Button>
+              </div>
+
+              <div className="flex justify-center gap-4 text-xs text-muted-foreground">
+                <span>Script: {result.script}</span>
+                <span>Views: {result.accessCount}</span>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {droppedImage && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
@@ -486,84 +544,6 @@ export default function DecodePage() {
           </div>
         </div>
 
-        <div
-          className="rounded-xl border bg-card p-6 space-y-4"
-          data-testid="decode-result-card"
-        >
-          <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-            <Link2 className="w-4 h-4" />
-            Decoded Result
-          </div>
-
-          <AnimatePresence mode="wait">
-            {result ? (
-              <motion.div
-                key="result"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="space-y-4"
-              >
-                <div className="flex justify-center">
-                  <GlyphDisplay
-                    glyphs={result.glyphSequence}
-                    script={result.script}
-                    size="md"
-                    animated={false}
-                  />
-                </div>
-
-                <div className="p-4 rounded-lg bg-muted/40 break-all text-center">
-                  <p className="text-xs text-muted-foreground mb-1.5">Original URL</p>
-                  <a
-                    href={result.originalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary hover:underline inline-flex items-center gap-2 font-medium"
-                    data-testid="link-decoded-url-result"
-                  >
-                    {result.originalUrl}
-                    <ExternalLink className="w-4 h-4 shrink-0" />
-                  </a>
-                </div>
-
-                <div className="flex gap-2">
-                  <Button asChild className="flex-1 gap-2" data-testid="button-visit-url">
-                    <a href={result.originalUrl} target="_blank" rel="noopener noreferrer">
-                      Visit URL
-                      <ArrowRight className="w-4 h-4" />
-                    </a>
-                  </Button>
-                  <Button variant="outline" onClick={handleReset} data-testid="button-decode-again">
-                    Decode Another
-                  </Button>
-                </div>
-
-                <div className="flex justify-center gap-4 text-xs text-muted-foreground">
-                  <span>Script: {result.script}</span>
-                  <span>Views: {result.accessCount}</span>
-                </div>
-              </motion.div>
-            ) : (
-              <motion.div
-                key="empty"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="text-center py-8 text-muted-foreground"
-                data-testid="decode-result-empty"
-              >
-                <div className="w-16 h-16 mx-auto mb-3 rounded-full bg-muted/50 flex items-center justify-center">
-                  <ScanLine className="w-7 h-7 text-muted-foreground/50" />
-                </div>
-                <p className="text-sm">Enter glyphs above and click Decode to find the URL</p>
-                <p className="text-xs mt-1 text-muted-foreground/60">
-                  You can also drop an image or paste from clipboard (Ctrl+V)
-                </p>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
       </motion.div>
     </div>
   );

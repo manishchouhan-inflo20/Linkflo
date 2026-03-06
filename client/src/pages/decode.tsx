@@ -445,7 +445,7 @@ export default function DecodePage() {
                       <span className="text-3xl">{glyph}</span>
                       <button
                         onClick={() => removeGlyph(index)}
-                        className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-muted border border-border flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-destructive hover:text-destructive-foreground hover:border-destructive transition-all"
+                        className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-muted border border-border flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:bg-destructive hover:text-destructive-foreground hover:border-destructive transition-all"
                         data-testid={`button-remove-glyph-decode-${index}`}
                       >
                         <X className="w-3 h-3" />

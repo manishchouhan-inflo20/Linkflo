@@ -59,9 +59,9 @@ export default function DecodePage() {
     });
   }, [symbolCategories, topUsage]);
 
-  const filteredSymbols = useMemo(() => {
+  const filteredSymbols = useMemo((): string[] => {
     const cat = symbolCategories[activeCategory];
-    const symbols = cat?.symbols || [];
+    const symbols = Array.isArray(cat?.symbols) ? cat.symbols : [];
     if (!symbolFilter.trim()) return symbols;
     const filter = symbolFilter.trim().toLowerCase();
     return symbols.filter((s) => {
@@ -597,7 +597,7 @@ export default function DecodePage() {
                   Select a category above
                 </p>
               )}
-              {filteredSymbols.slice(0, 64).map((symbol, idx) => (
+              {(filteredSymbols || []).slice(0, 64).map((symbol, idx) => (
                 <button
                   key={`${symbol}-${idx}`}
                   onClick={() => addSymbolFromPicker(symbol)}

@@ -160,6 +160,9 @@ export default function DecodePage() {
         if (status === 404) {
           throw new Error("no_match");
         }
+        if (status === 400) {
+          throw new Error("no_match");
+        }
         throw new Error("server_error");
       }
       return response.json();

@@ -635,7 +635,7 @@ export default function DecodePage() {
             </div>
           </div>
 
-          <div className="border-t">
+          <div className="border-t max-h-[320px] overflow-y-auto scrollbar-thin">
             <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-px bg-border/30">
               {filteredSymbols.length === 0 && symbolFilter.trim() && (
                 <p className="col-span-full text-sm text-muted-foreground text-center py-8">
@@ -647,7 +647,7 @@ export default function DecodePage() {
                   Select a category above
                 </p>
               )}
-              {(filteredSymbols || []).slice(0, 64).map((symbol, idx) => (
+              {(filteredSymbols || []).map((symbol, idx) => (
                 <button
                   key={`${symbol}-${idx}`}
                   onClick={() => addSymbolFromPicker(symbol)}
@@ -661,11 +661,6 @@ export default function DecodePage() {
                 </button>
               ))}
             </div>
-            {filteredSymbols.length > 64 && (
-              <div className="text-center py-2 text-xs text-muted-foreground border-t">
-                Showing 64 of {filteredSymbols.length} — use filter to narrow down
-              </div>
-            )}
           </div>
         </div>
 

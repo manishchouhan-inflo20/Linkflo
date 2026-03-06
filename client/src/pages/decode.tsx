@@ -419,35 +419,33 @@ export default function DecodePage() {
           }`}
           data-testid="glyph-entry-zone"
         >
-          {glyphInput.length > 0 && (
-            <div className="flex flex-wrap items-center justify-center gap-3 min-h-[76px] py-2">
-              <AnimatePresence>
-                {glyphInput.map((glyph, index) => (
-                  <motion.div
-                    key={`${glyph}-${index}`}
-                    initial={{ opacity: 0, scale: 0.7 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.7 }}
-                    transition={{ duration: 0.15 }}
+          <div className="flex flex-wrap items-center justify-center gap-3 min-h-[76px] py-2">
+            <AnimatePresence>
+              {glyphInput.map((glyph, index) => (
+                <motion.div
+                  key={`${glyph}-${index}`}
+                  initial={{ opacity: 0, scale: 0.7 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.7 }}
+                  transition={{ duration: 0.15 }}
+                >
+                  <div
+                    className="relative w-16 h-16 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center group"
+                    data-testid={`badge-glyph-decode-${index}`}
                   >
-                    <div
-                      className="relative w-16 h-16 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center group"
-                      data-testid={`badge-glyph-decode-${index}`}
+                    <span className="text-3xl">{glyph}</span>
+                    <button
+                      onClick={() => removeGlyph(index)}
+                      className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-muted border border-border flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:bg-destructive hover:text-destructive-foreground hover:border-destructive transition-all"
+                      data-testid={`button-remove-glyph-decode-${index}`}
                     >
-                      <span className="text-3xl">{glyph}</span>
-                      <button
-                        onClick={() => removeGlyph(index)}
-                        className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-muted border border-border flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:bg-destructive hover:text-destructive-foreground hover:border-destructive transition-all"
-                        data-testid={`button-remove-glyph-decode-${index}`}
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-                  </motion.div>
-                ))}
-              </AnimatePresence>
-            </div>
-          )}
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </div>
 
           <div className="flex items-center gap-2">
             <div className="flex-1 flex items-center gap-2">

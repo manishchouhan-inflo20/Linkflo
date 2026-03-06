@@ -9,7 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import {
   ScanLine, ExternalLink, Loader2, X, Plus, ArrowRight,
-  Upload, Camera, Search, RotateCcw, Link2
+  Upload, Camera, Search, RotateCcw, Link2, ChevronDown, ChevronUp
 } from "lucide-react";
 import { CameraCapture } from "@/components/camera-capture";
 import { useSearch } from "wouter";
@@ -30,6 +30,7 @@ export default function DecodePage() {
   const [codesetFilter, setCodesetFilter] = useState("");
   const [showCodeword, setShowCodeword] = useState(false);
   const [manualEntry, setManualEntry] = useState("");
+  const [codesetExpanded, setCodesetExpanded] = useState(false);
   const [decodeError, setDecodeError] = useState<"no_match" | "server_error" | null>(null);
   const dropZoneRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -612,23 +613,44 @@ export default function DecodePage() {
               </div>
             </div>
 
-            <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
-              {filteredCategoryNames.map((category) => (
+            <div className="relative">
+              <div className={`flex flex-wrap gap-1.5 ${!codesetExpanded ? "max-h-[72px] overflow-hidden" : ""}`}>
+                {filteredCategoryNames.map((category) => (
+                  <button
+                    key={category}
+                    onClick={() => { setActiveCategory(category); setSymbolFilter(""); }}
+                    className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                      activeCategory === category
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground"
+                    }`}
+                    data-testid={`pill-category-${category.toLowerCase().replace(/\s+/g, "-")}`}
+                  >
+                    {category}
+                  </button>
+                ))}
+                {filteredCategoryNames.length === 0 && codesetFilter.trim() && (
+                  <p className="text-xs text-muted-foreground py-1">No code sets match "{codesetFilter}"</p>
+                )}
+              </div>
+              {filteredCategoryNames.length > 6 && (
                 <button
-                  key={category}
-                  onClick={() => { setActiveCategory(category); setSymbolFilter(""); }}
-                  className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
-                    activeCategory === category
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground"
-                  }`}
-                  data-testid={`pill-category-${category.toLowerCase().replace(/\s+/g, "-")}`}
+                  onClick={() => setCodesetExpanded(!codesetExpanded)}
+                  className="flex items-center gap-1 text-xs text-primary/70 hover:text-primary mt-1.5 transition-colors"
+                  data-testid="button-expand-codesets"
                 >
-                  {category}
+                  {codesetExpanded ? (
+                    <>
+                      <ChevronUp className="w-3.5 h-3.5" />
+                      Show less
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="w-3.5 h-3.5" />
+                      Show all ({filteredCategoryNames.length})
+                    </>
+                  )}
                 </button>
-              ))}
-              {filteredCategoryNames.length === 0 && codesetFilter.trim() && (
-                <p className="text-xs text-muted-foreground py-1">No code sets match "{codesetFilter}"</p>
               )}
             </div>
 

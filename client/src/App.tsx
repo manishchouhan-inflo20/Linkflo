@@ -9,7 +9,6 @@ import { Footer } from "@/components/footer";
 import { ConsentBanner } from "@/components/consent-banner";
 import LandingPage from "@/pages/landing";
 import GeneratePage from "@/pages/generate";
-import ScanPage from "@/pages/scan";
 import ScannerPage from "@/pages/scanner";
 import MyGlyphsPage from "@/pages/my-glyphs";
 import CreateSymbolSetPage from "@/pages/create-symbol-set";
@@ -27,7 +26,7 @@ function Router() {
     <Switch>
       <Route path="/" component={LandingPage} />
       <Route path="/generate" component={GeneratePage} />
-      <Route path="/scan" component={ScanPage} />
+      <Route path="/scan" component={DecodePage} />
       <Route path="/scanner" component={ScannerPage} />
       <Route path="/decode" component={DecodePage} />
       <Route path="/my-glyphs" component={MyGlyphsPage} />

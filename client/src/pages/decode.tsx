@@ -420,7 +420,7 @@ export default function DecodePage() {
           data-testid="glyph-entry-zone"
         >
           {glyphInput.length > 0 && (
-            <div className="flex flex-wrap items-center justify-center gap-3 min-h-[60px] py-2">
+            <div className="flex flex-wrap items-center justify-center gap-3 min-h-[76px] py-2">
               <AnimatePresence>
                 {glyphInput.map((glyph, index) => (
                   <motion.div

@@ -517,12 +517,12 @@ export default function DecodePage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 mt-2">
+          <div className="flex items-center gap-2 mt-2 w-1/2">
             <Input
               value={manualEntry}
               onChange={(e) => setManualEntry(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleManualEntryAdd(); } }}
-              placeholder="Paste or type symbols directly (e.g. 🌸🎵⭐)"
+              placeholder="Paste or type symbols (e.g. 🌸🎵⭐)"
               className="text-sm h-9"
               data-testid="input-manual-entry-decode"
             />

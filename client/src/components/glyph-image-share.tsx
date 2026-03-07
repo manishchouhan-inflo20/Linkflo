@@ -44,30 +44,66 @@ export function GlyphImageShare({ glyph, siteUrl }: GlyphImageShareProps) {
     ctx.fillText("LinkFlo Glyph", width / 2, padding + 30);
 
     const glyphSequence = glyph.glyphSequence;
-    const maxGlyphWidth = width - padding * 2 - 20;
-    const glyphSize = Math.min(60, maxGlyphWidth / glyphSequence.length - 10);
-    const glyphY = 180;
+    const maxContentWidth = width - padding * 2 - 40;
+    const glyphY = 190;
+    const gap = 12;
+    const boxPadX = 16;
+    const boxPadY = 10;
 
-    ctx.font = `${glyphSize}px system-ui, -apple-system, sans-serif`;
+    const maxFontSize = 42;
+    const minFontSize = 16;
+    let fontSize = maxFontSize;
+
+    ctx.font = `bold ${fontSize}px system-ui, -apple-system, sans-serif`;
+    let measurements = glyphSequence.map((s) => ({
+      text: s,
+      width: ctx.measureText(s).width,
+    }));
+    let totalWidth = measurements.reduce((sum, m) => sum + m.width + boxPadX * 2, 0) + (glyphSequence.length - 1) * gap;
+
+    while (totalWidth > maxContentWidth && fontSize > minFontSize) {
+      fontSize -= 2;
+      ctx.font = `bold ${fontSize}px system-ui, -apple-system, sans-serif`;
+      measurements = glyphSequence.map((s) => ({
+        text: s,
+        width: ctx.measureText(s).width,
+      }));
+      totalWidth = measurements.reduce((sum, m) => sum + m.width + boxPadX * 2, 0) + (glyphSequence.length - 1) * gap;
+    }
+
+    const boxHeight = fontSize + boxPadY * 2;
+    let cursorX = (width - totalWidth) / 2;
+
     ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
 
-    const totalWidth = glyphSequence.length * (glyphSize + 15) - 15;
-    let startX = (width - totalWidth) / 2 + glyphSize / 2;
+    measurements.forEach((m) => {
+      const boxW = m.width + boxPadX * 2;
+      const boxX = cursorX;
+      const boxY = glyphY - boxHeight / 2;
 
-    glyphSequence.forEach((symbol, index) => {
-      const x = startX + index * (glyphSize + 15);
-
-      const glyphGradient = ctx.createLinearGradient(x - glyphSize/2, glyphY - glyphSize/2, x + glyphSize/2, glyphY + glyphSize/2);
-      glyphGradient.addColorStop(0, "rgba(139, 92, 246, 0.2)");
-      glyphGradient.addColorStop(1, "rgba(59, 130, 246, 0.2)");
+      const glyphGradient = ctx.createLinearGradient(boxX, boxY, boxX + boxW, boxY + boxHeight);
+      glyphGradient.addColorStop(0, "rgba(139, 92, 246, 0.15)");
+      glyphGradient.addColorStop(1, "rgba(59, 130, 246, 0.15)");
       ctx.fillStyle = glyphGradient;
       ctx.beginPath();
-      ctx.roundRect(x - glyphSize/2 - 5, glyphY - glyphSize/2 - 5, glyphSize + 10, glyphSize + 10, 8);
+      ctx.roundRect(boxX, boxY, boxW, boxHeight, 10);
       ctx.fill();
 
-      ctx.fillStyle = "#ffffff";
-      ctx.fillText(symbol, x, glyphY + glyphSize / 3);
+      ctx.strokeStyle = "rgba(139, 92, 246, 0.25)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxW, boxHeight, 10);
+      ctx.stroke();
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = `bold ${fontSize}px system-ui, -apple-system, sans-serif`;
+      ctx.fillText(m.text, boxX + boxW / 2, glyphY);
+
+      cursorX += boxW + gap;
     });
+
+    ctx.textBaseline = "alphabetic";
 
     const prefillParam = encodeURIComponent(glyph.glyphSequence.join(","));
     const scanUrl = `${siteUrl}/scan?g=${prefillParam}`;

@@ -68,9 +68,9 @@ const features = [
 ];
 
 const sampleGlyphs = [
-  { glyphs: ["sun", "moon", "star", "wave"], script: "latin" },
-  { glyphs: ["龙", "凤", "虎", "鹤"], script: "han" },
-  { glyphs: ["🌟", "🌙", "☀️", "🌊"], script: "emoji" },
+  { glyphs: ["sun", "moon", "star", "wave"], script: "latin", setName: "English Words" },
+  { glyphs: ["龙", "凤", "虎", "鹤"], script: "han", setName: "Chinese Characters" },
+  { glyphs: ["🌟", "🌙", "☀️", "🌊"], script: "emoji", setName: "Emoji" },
 ];
 
 const floatingSymbols = [
@@ -194,7 +194,7 @@ export default function LandingPage() {
                   "bg-gradient-to-br from-yellow-500/5 to-orange-500/10 dark:from-yellow-500/10 dark:to-orange-500/15"
                 }`}>
                   <CardContent className="p-6">
-                    <GlyphDisplay glyphs={sample.glyphs} script={sample.script} size="lg" />
+                    <GlyphDisplay glyphs={sample.glyphs} script={sample.script} size="lg" symbolSetName={sample.setName} />
                   </CardContent>
                 </Card>
               </motion.div>

@@ -168,6 +168,14 @@ End-to-end encrypted messaging that transforms confidential messages into beauti
 
 ## Recent Changes
 
+- Mar 2026: Colorful authentic symbol set rendering
+  - `getSymbolSetColor()` in `symbol-names.ts` maps all 31 standard symbol sets to authentic colors
+  - Per-symbol colors: PlayStation (blue/red/pink/green), Xbox (green/red/blue/yellow), Playing Cards (red/black), Chess (gold/dark), Hearts (multi-color), Currency (per-currency), Chemistry (per-element group)
+  - Theme colors: English (indigo), Chinese (red), Arabic (emerald), Emoji (amber), Musical Notes (purple), Egyptian Hieroglyphs (amber), Norse Runes (gray), Greek Letters (blue), etc.
+  - `GlyphDisplay` component accepts `symbolSetName` prop for color-aware rendering
+  - Colors applied in: symbol picker, glyph entry containers, glyph display, landing page samples
+  - Glyph share image generation improved: dynamic text measurement, auto-scaling font, individual rounded boxes
+
 - Mar 2026: Comprehensive audit trail system
   - New `audit_log` table tracking all user actions with full context
   - Tracks: glyph create/decode/resolve/delete, secret create/view/renew/delete, symbol set create/delete, login

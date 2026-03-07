@@ -10,7 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { ScanLine, ExternalLink, Loader2, X, Plus, ArrowRight, Upload, Camera, ChevronDown, ChevronUp, ArrowLeft, Sparkles } from "lucide-react";
 import { Label } from "@/components/ui/label";
-import { getSymbolName } from "@/lib/symbol-names";
+import { getSymbolName, getSymbolSetColor } from "@/lib/symbol-names";
 import { Link } from "wouter";
 import type { GlyphRecord, SymbolSet } from "@shared/schema";
 
@@ -403,7 +403,9 @@ export default function ScannerPage() {
                         {filteredSymbols.length === 0 && symbolFilter.trim() && (
                           <p className="text-sm text-muted-foreground col-span-full text-center py-2">No symbols match "{symbolFilter}"</p>
                         )}
-                        {filteredSymbols.map((symbol, idx) => (
+                        {filteredSymbols.map((symbol, idx) => {
+                          const pickerColor = activeCategory ? getSymbolSetColor(symbol, activeCategory) : null;
+                          return (
                           <Button
                             key={`${symbol}-${idx}`}
                             type="button"
@@ -412,12 +414,13 @@ export default function ScannerPage() {
                             className="hover-elevate flex flex-col items-center justify-center h-20 p-2"
                             data-testid={`button-symbol-${idx}-fullscreen`}
                           >
-                            <span className="text-2xl">{symbol}</span>
+                            <span className="text-2xl" style={pickerColor ? { color: pickerColor, fontWeight: 700 } : undefined}>{symbol}</span>
                             <span className="text-[10px] text-muted-foreground truncate max-w-full leading-tight mt-1">
                               {getSymbolName(symbol)}
                             </span>
                           </Button>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
                   </motion.div>
@@ -518,6 +521,7 @@ export default function ScannerPage() {
                           script={result.script}
                           size="xl"
                           animated={false}
+                          symbolSetName={symbolSets.find(s => s.id === result.symbolSetId)?.name}
                         />
                       </div>
 

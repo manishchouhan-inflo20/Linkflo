@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -62,6 +62,17 @@ export default function MyGlyphsPage() {
     queryKey: ["/api/my-symbol-sets"],
     enabled: isAuthenticated,
   });
+
+  const { data: allSets = [] } = useQuery<SymbolSet[]>({
+    queryKey: ["/api/symbol-sets"],
+  });
+
+  const symbolSetNameMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const s of allSets) map[s.id] = s.name;
+    for (const s of mySets) map[s.id] = s.name;
+    return map;
+  }, [allSets, mySets]);
 
   const handleCopy = async (shortCode: string) => {
     const shareUrl = `${window.location.origin}/r/${shortCode}`;
@@ -321,6 +332,7 @@ export default function MyGlyphsPage() {
                           script={glyph.script}
                           size="md"
                           animated={false}
+                          symbolSetName={glyph.symbolSetId ? symbolSetNameMap[glyph.symbolSetId] : undefined}
                         />
                         {extraGlyphs > 0 && (
                           <Badge variant="outline" className="text-xs">
@@ -614,6 +626,7 @@ export default function MyGlyphsPage() {
                       size="lg"
                       animated={false}
                       showNames={showDescriptions}
+                      symbolSetName={selectedGlyph.symbolSetId ? symbolSetNameMap[selectedGlyph.symbolSetId] : undefined}
                     />
                   </div>
 

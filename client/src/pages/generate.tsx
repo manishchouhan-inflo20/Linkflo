@@ -370,6 +370,7 @@ export default function GeneratePage() {
                       script={result.script}
                       size="lg"
                       showNames={showDescriptions}
+                      symbolSetName={symbolSets.find(s => s.id === result.symbolSetId)?.name}
                     />
                     
                     <div className="space-y-2">

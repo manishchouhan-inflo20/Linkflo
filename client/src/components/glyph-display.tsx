@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
-import { getSymbolName, getPlayStationColor, getXboxColor } from "@/lib/symbol-names";
+import { getSymbolName, getPlayStationColor, getXboxColor, getSymbolSetColor } from "@/lib/symbol-names";
 
 interface GlyphDisplayProps {
   glyphs: string[];
@@ -9,6 +9,7 @@ interface GlyphDisplayProps {
   animated?: boolean;
   showNames?: boolean;
   className?: string;
+  symbolSetName?: string;
 }
 
 const scriptFonts: Record<string, string> = {
@@ -65,6 +66,7 @@ export function GlyphDisplay({
   animated = true,
   showNames = false,
   className,
+  symbolSetName,
 }: GlyphDisplayProps) {
   const direction = scriptDirections[script] || "ltr";
   const fontClass = scriptFonts[script] || "font-sans";
@@ -106,7 +108,7 @@ export function GlyphDisplay({
         data-testid="glyph-display"
       >
         {glyphs.map((glyph, index) => {
-          const controllerColor = getPlayStationColor(glyph) || getXboxColor(glyph);
+          const glyphColor = symbolSetName ? getSymbolSetColor(glyph, symbolSetName) : (getPlayStationColor(glyph) || getXboxColor(glyph));
           return (
           <div key={index} className="flex flex-col items-center gap-1">
             <div
@@ -115,10 +117,10 @@ export function GlyphDisplay({
                 glyphSizeClasses[size],
                 getGlyphTextSize(glyph, size)
               )}
-              style={controllerColor ? { borderColor: `${controllerColor}40`, backgroundColor: `${controllerColor}10` } : undefined}
+              style={glyphColor ? { borderColor: `${glyphColor}40`, backgroundColor: `${glyphColor}10` } : undefined}
               data-testid={`glyph-item-${index}`}
             >
-              <span className="text-foreground" style={controllerColor ? { color: controllerColor, fontWeight: 700 } : undefined}>{glyph}</span>
+              <span className="text-foreground" style={glyphColor ? { color: glyphColor, fontWeight: 700 } : undefined}>{glyph}</span>
             </div>
             {showNames && (
               <span className="text-xs text-muted-foreground text-center max-w-32 leading-tight truncate">
@@ -147,7 +149,7 @@ export function GlyphDisplay({
       data-testid="glyph-display"
     >
       {glyphs.map((glyph, index) => {
-        const controllerColor = getPlayStationColor(glyph) || getXboxColor(glyph);
+        const glyphColor = symbolSetName ? getSymbolSetColor(glyph, symbolSetName) : (getPlayStationColor(glyph) || getXboxColor(glyph));
         return (
         <motion.div
           key={index}
@@ -160,10 +162,10 @@ export function GlyphDisplay({
               glyphSizeClasses[size],
               getGlyphTextSize(glyph, size)
             )}
-            style={controllerColor ? { borderColor: `${controllerColor}40`, backgroundColor: `${controllerColor}10` } : undefined}
+            style={glyphColor ? { borderColor: `${glyphColor}40`, backgroundColor: `${glyphColor}10` } : undefined}
             data-testid={`glyph-item-${index}`}
           >
-            <span className="text-foreground" style={controllerColor ? { color: controllerColor, fontWeight: 700 } : undefined}>{glyph}</span>
+            <span className="text-foreground" style={glyphColor ? { color: glyphColor, fontWeight: 700 } : undefined}>{glyph}</span>
           </div>
           {showNames && (
             <motion.span 

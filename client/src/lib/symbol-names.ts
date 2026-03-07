@@ -1716,6 +1716,147 @@ export function isXboxSymbol(symbol: string): boolean {
   return getXboxColor(symbol) !== null;
 }
 
+const playingCardColors: Record<string, string> = {
+  "♥": "#DC2626", "♦": "#DC2626", "♡": "#DC2626", "♢": "#DC2626",
+  "♠": "#1E293B", "♣": "#1E293B", "♤": "#1E293B", "♧": "#1E293B",
+};
+
+const chessColors: Record<string, string> = {
+  "♔": "#F59E0B", "♕": "#F59E0B", "♖": "#F59E0B", "♗": "#F59E0B", "♘": "#F59E0B", "♙": "#F59E0B",
+  "♚": "#374151", "♛": "#374151", "♜": "#374151", "♝": "#374151", "♞": "#374151", "♟": "#374151",
+};
+
+const heartColors: Record<string, string> = {
+  "❤️": "#EF4444", "❤": "#EF4444", "♥": "#EF4444", "♡": "#EF4444", "❥": "#EF4444",
+  "🧡": "#F97316", "💛": "#EAB308", "💚": "#22C55E", "💙": "#3B82F6", "💜": "#A855F7",
+  "🖤": "#1E293B", "🤍": "#94A3B8", "🤎": "#92400E",
+  "💔": "#DC2626", "❣️": "#DC2626", "💕": "#F472B6", "💞": "#F472B6", "💓": "#EC4899",
+  "💗": "#EC4899", "💖": "#EC4899", "💘": "#EC4899", "💝": "#EC4899", "💟": "#A855F7",
+  "ღ": "#EC4899", "❦": "#EC4899", "❧": "#EC4899",
+};
+
+const currencyColors: Record<string, string> = {
+  "$": "#22C55E", "USD": "#22C55E", "$1": "#22C55E", "$5": "#22C55E", "$10": "#22C55E",
+  "$20": "#22C55E", "$50": "#22C55E", "$100": "#22C55E",
+  "€": "#2563EB", "EUR": "#2563EB", "€1": "#2563EB", "€5": "#2563EB", "€10": "#2563EB",
+  "€20": "#2563EB", "€50": "#2563EB", "€100": "#2563EB",
+  "£": "#7C3AED", "GBP": "#7C3AED", "£1": "#7C3AED", "£5": "#7C3AED", "£10": "#7C3AED", "£20": "#7C3AED",
+  "¥": "#DC2626", "JPY": "#DC2626", "CNY": "#DC2626",
+  "₿": "#F59E0B", "BTC": "#F59E0B", "ETH": "#6366F1",
+  "₹": "#F97316", "INR": "#F97316",
+  "₩": "#0EA5E9", "KRW": "#0EA5E9",
+  "₽": "#3B82F6", "RUB": "#3B82F6",
+};
+
+const chemistryGroupColors: Record<string, string> = {
+  "H": "#22D3EE", "He": "#A78BFA", "Li": "#F87171", "Be": "#FB923C", "B": "#A3E635",
+  "C": "#6B7280", "N": "#3B82F6", "O": "#EF4444", "F": "#FCD34D", "Ne": "#A78BFA",
+  "Na": "#F87171", "Mg": "#FB923C", "Al": "#94A3B8", "Si": "#A3E635", "P": "#F97316",
+  "S": "#EAB308", "Cl": "#FCD34D", "Ar": "#A78BFA", "K": "#F87171", "Ca": "#FB923C",
+  "Fe": "#B45309", "Co": "#2563EB", "Ni": "#6B7280", "Cu": "#B45309", "Zn": "#94A3B8",
+  "Ag": "#94A3B8", "Au": "#F59E0B", "Pt": "#94A3B8", "Pb": "#6B7280",
+  "Hg": "#94A3B8", "U": "#22C55E", "Pu": "#DC2626", "Ra": "#22C55E", "Rn": "#A78BFA",
+};
+
+const setThemeColors: Record<string, string> = {
+  "English Words": "#6366F1",
+  "Chinese Characters": "#DC2626",
+  "Arabic Words": "#059669",
+  "Emoji": "#F59E0B",
+  "Musical Notes": "#8B5CF6",
+  "Astrological": "#7C3AED",
+  "Shapes": "#6366F1",
+  "Arrows": "#0EA5E9",
+  "Egyptian Hieroglyphs": "#D97706",
+  "Norse Runes": "#6B7280",
+  "Greek Letters": "#2563EB",
+  "Alchemical Symbols": "#B45309",
+  "Weather Symbols": "#0EA5E9",
+  "Biology Symbols": "#16A34A",
+  "Dice & Gaming": "#DC2626",
+  "Mahjong Tiles": "#16A34A",
+  "Dominoes": "#1E293B",
+  "Programming Symbols": "#22C55E",
+  "Math Operators": "#6366F1",
+  "Tech Icons": "#3B82F6",
+  "Stars & Sparkles": "#EAB308",
+};
+
+export function getSymbolSetColor(symbol: string, setName: string): string | null {
+  if (setName === "PlayStation Controller") return getPlayStationColor(symbol);
+  if (setName === "Xbox Controller") return getXboxColor(symbol);
+
+  if (setName === "Playing Cards") {
+    for (const [s, c] of Object.entries(playingCardColors)) {
+      if (symbol.includes(s)) return c;
+    }
+    if (symbol.startsWith("🂱") || symbol.startsWith("🂲") || symbol.startsWith("🂳") ||
+        symbol.startsWith("🂴") || symbol.startsWith("🂵") || symbol.startsWith("🂶") ||
+        symbol.startsWith("🂷") || symbol.startsWith("🂸") || symbol.startsWith("🂹") ||
+        symbol.startsWith("🂺") || symbol.startsWith("🂻") || symbol.startsWith("🂼") ||
+        symbol.startsWith("🂽") || symbol.startsWith("🂾")) return "#DC2626";
+    if (symbol.startsWith("🃁") || symbol.startsWith("🃂") || symbol.startsWith("🃃") ||
+        symbol.startsWith("🃄") || symbol.startsWith("🃅") || symbol.startsWith("🃆") ||
+        symbol.startsWith("🃇") || symbol.startsWith("🃈") || symbol.startsWith("🃉") ||
+        symbol.startsWith("🃊") || symbol.startsWith("🃋") || symbol.startsWith("🃍") ||
+        symbol.startsWith("🃎")) return "#DC2626";
+    return "#1E293B";
+  }
+
+  if (setName === "Chess Pieces") {
+    if (chessColors[symbol]) return chessColors[symbol];
+    if (symbol.startsWith("♔") || symbol.startsWith("♕") || symbol.startsWith("♖") ||
+        symbol.startsWith("♗") || symbol.startsWith("♘") || symbol.startsWith("♙")) return "#F59E0B";
+    if (symbol.startsWith("♚") || symbol.startsWith("♛") || symbol.startsWith("♜") ||
+        symbol.startsWith("♝") || symbol.startsWith("♞") || symbol.startsWith("♟")) return "#374151";
+    if (/^[KQRBNP]$/.test(symbol)) return "#F59E0B";
+    if (/^[kqrbnp]$/.test(symbol)) return "#374151";
+    return "#78716C";
+  }
+
+  if (setName === "Hearts & Love") {
+    if (heartColors[symbol]) return heartColors[symbol];
+    return "#EC4899";
+  }
+
+  if (setName === "Currency Symbols") {
+    if (currencyColors[symbol]) return currencyColors[symbol];
+    return "#22C55E";
+  }
+
+  if (setName === "Chemistry Elements") {
+    if (chemistryGroupColors[symbol]) return chemistryGroupColors[symbol];
+    return "#0EA5E9";
+  }
+
+  if (setName === "Flowers & Plants") {
+    if ("🌸🌺🌷🌹🥀🌼💐🪻🪷".includes(symbol) || "✿❀❁❃❊❋✾✽⚘".includes(symbol)) return "#EC4899";
+    if ("🌱🪴🌿☘️🍀🍃🌾".includes(symbol)) return "#22C55E";
+    if ("🌲🌳🌴🌵🎋🎍🎄".includes(symbol)) return "#16A34A";
+    if ("🍁🍂🌰🍄".includes(symbol)) return "#D97706";
+    return "#EC4899";
+  }
+
+  if (setName === "Food & Drinks") {
+    if ("🍕🍔🍟🌭🍿🥓🥚🍳🥞🧇🥯🍞🥖🥨🧀🥗🥙🌮🌯🫔🥪🍣🍱🍛🍜🍝🍲🥘🫕".includes(symbol)) return "#F59E0B";
+    if ("🍩🍪🎂🍰🧁🥧🍫🍬🍭🍮🍯".includes(symbol)) return "#EC4899";
+    if ("☕🍵🧃🥤🧋🍶🍺🍻🥂🍷🥃🍸🍹🧉🍼".includes(symbol)) return "#8B5CF6";
+    if ("🍎🍊🍋🍇🍓🫐🍒🥝".includes(symbol)) return "#22C55E";
+    return "#F59E0B";
+  }
+
+  if (setName === "Sports") {
+    if ("🏆🥇".includes(symbol)) return "#F59E0B";
+    if ("🥈".includes(symbol)) return "#94A3B8";
+    if ("🥉".includes(symbol)) return "#B45309";
+    return "#3B82F6";
+  }
+
+  if (setThemeColors[setName]) return setThemeColors[setName];
+
+  return null;
+}
+
 export function getSymbolName(symbol: string): string {
   if (symbolNames[symbol]) {
     return symbolNames[symbol];

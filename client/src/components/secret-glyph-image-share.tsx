@@ -274,12 +274,18 @@ export function SecretGlyphImageShare({ shortCode, glyphSequence, passphrase, si
       const shareText = `${glyphSequence.join(" ")}\n\nDecrypt this secret: ${fullUrl}`;
 
       if (navigator.share && navigator.canShare({ files: [file] })) {
-        await navigator.share({
+        const shareData: ShareData = {
           title: "LinkFlo Secret Message",
           text: shareText,
-          url: fullUrl,
           files: [file],
-        });
+        };
+
+        const canShareWithAll = navigator.canShare({ ...shareData, url: fullUrl });
+        if (canShareWithAll) {
+          shareData.url = fullUrl;
+        }
+
+        await navigator.share(shareData);
 
         toast({
           title: "Shared!",

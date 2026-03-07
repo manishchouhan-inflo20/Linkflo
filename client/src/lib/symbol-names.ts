@@ -1678,6 +1678,44 @@ export function isPlayStationSymbol(symbol: string): boolean {
   return getPlayStationColor(symbol) !== null;
 }
 
+const xboxButtonColors: Record<string, string> = {
+  "Ⓐ": "#107C10",
+  "Ⓑ": "#E81123",
+  "Ⓧ": "#0078D7",
+  "Ⓨ": "#FFB900",
+};
+
+const xboxComboSuffixes: Record<string, string> = {
+  "A": "#107C10",
+  "B": "#E81123",
+  "X": "#0078D7",
+  "Y": "#FFB900",
+};
+
+export function getXboxColor(symbol: string): string | null {
+  if (xboxButtonColors[symbol]) return xboxButtonColors[symbol];
+
+  for (const [btn, color] of Object.entries(xboxButtonColors)) {
+    if (symbol.includes(btn)) return color;
+  }
+
+  const comboMatch = symbol.match(/\+([ABXY])$/);
+  if (comboMatch) {
+    return xboxComboSuffixes[comboMatch[1]] || null;
+  }
+
+  const dirMatch = symbol.match(/^([ABXY])[↑↓←→]/);
+  if (dirMatch) {
+    return xboxComboSuffixes[dirMatch[1]] || null;
+  }
+
+  return null;
+}
+
+export function isXboxSymbol(symbol: string): boolean {
+  return getXboxColor(symbol) !== null;
+}
+
 export function getSymbolName(symbol: string): string {
   if (symbolNames[symbol]) {
     return symbolNames[symbol];

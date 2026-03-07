@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { CameraCapture } from "@/components/camera-capture";
 import { useSearch } from "wouter";
-import { getSymbolName, getPlayStationColor } from "@/lib/symbol-names";
+import { getSymbolName, getPlayStationColor, getXboxColor } from "@/lib/symbol-names";
 import type { GlyphRecord, SymbolSet } from "@shared/schema";
 
 export default function DecodePage() {
@@ -422,7 +422,7 @@ export default function DecodePage() {
           <div className="flex flex-wrap items-center justify-center gap-3 min-h-[76px] py-2">
             <AnimatePresence>
               {glyphInput.map((glyph, index) => {
-                const psColor = getPlayStationColor(glyph);
+                const symbolColor = getPlayStationColor(glyph) || getXboxColor(glyph);
                 return (
                 <motion.div
                   key={`${glyph}-${index}`}
@@ -433,12 +433,12 @@ export default function DecodePage() {
                 >
                   <div
                     className="relative w-16 h-16 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center group"
-                    style={psColor ? { borderColor: `${psColor}40`, backgroundColor: `${psColor}10` } : undefined}
+                    style={symbolColor ? { borderColor: `${symbolColor}40`, backgroundColor: `${symbolColor}10` } : undefined}
                     data-testid={`badge-glyph-decode-${index}`}
                   >
                     <span
                       className="text-3xl"
-                      style={psColor ? { color: psColor, fontWeight: 700, textShadow: `0 0 1px ${psColor}40` } : undefined}
+                      style={symbolColor ? { color: symbolColor, fontWeight: 700, textShadow: `0 0 1px ${symbolColor}40` } : undefined}
                     >
                       {glyph}
                     </span>
@@ -658,7 +658,7 @@ export default function DecodePage() {
                   </p>
                 )}
                 {(filteredSymbols || []).map((symbol, idx) => {
-                  const psColor = activeCategory === "PlayStation Controller" ? getPlayStationColor(symbol) : null;
+                  const pickerColor = activeCategory === "PlayStation Controller" ? getPlayStationColor(symbol) : activeCategory === "Xbox Controller" ? getXboxColor(symbol) : null;
                   return (
                     <button
                       key={`${symbol}-${idx}`}
@@ -668,7 +668,7 @@ export default function DecodePage() {
                     >
                       <span
                         className="text-2xl group-hover:scale-110 transition-transform"
-                        style={psColor ? { color: psColor, fontWeight: 700, textShadow: `0 0 1px ${psColor}40` } : undefined}
+                        style={pickerColor ? { color: pickerColor, fontWeight: 700, textShadow: `0 0 1px ${pickerColor}40` } : undefined}
                       >
                         {symbol}
                       </span>

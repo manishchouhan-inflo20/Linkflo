@@ -25,6 +25,7 @@ client/                    # React frontend with Vite
 │   │   ├── generate.tsx         # URL to glyph converter
 │   │   ├── scan.tsx             # Glyph decoder (original two-column layout)
 │   │   ├── decode.tsx           # Glyph decoder (redesigned single-column layout)
+│   │   ├── glyph-viewer.tsx     # Browse all standard symbol sets
 │   │   └── my-glyphs.tsx        # User's saved glyphs
 │   ├── hooks/            # Custom React hooks
 │   │   └── use-auth.ts          # Authentication hook

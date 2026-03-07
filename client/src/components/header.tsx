@@ -19,7 +19,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { LogOut, User, QrCode, ScanLine, LayoutGrid, Menu, Lock, Scale, Palette, BarChart3 } from "lucide-react";
+import { LogOut, User, QrCode, ScanLine, LayoutGrid, Menu, Lock, Scale, Palette, BarChart3, Grid3X3 } from "lucide-react";
 
 export function Header() {
   const { user, isAuthenticated, logout, isLoading } = useAuth();
@@ -47,6 +47,7 @@ export function Header() {
 
   const navItems = [
     { href: "/generate", label: "Generate", icon: QrCode },
+    { href: "/viewer", label: "Viewer", icon: Grid3X3 },
     { href: "/my-glyphs", label: "My Glyphs", icon: LayoutGrid },
   ];
 

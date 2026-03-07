@@ -19,6 +19,7 @@ import MySecretsPage from "@/pages/my-secrets";
 import LegalIndex, { DisclaimerPage, PrivacyPage } from "@/pages/legal";
 import DecodePage from "@/pages/decode";
 import AdminDashboard from "@/pages/admin-dashboard";
+import GlyphViewerPage from "@/pages/glyph-viewer";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -39,6 +40,7 @@ function Router() {
       <Route path="/legal/disclaimer" component={DisclaimerPage} />
       <Route path="/legal/privacy" component={PrivacyPage} />
       <Route path="/admin" component={AdminDashboard} />
+      <Route path="/viewer" component={GlyphViewerPage} />
       <Route path="/r/:shortCode" component={RedirectPage} />
       <Route component={NotFound} />
     </Switch>

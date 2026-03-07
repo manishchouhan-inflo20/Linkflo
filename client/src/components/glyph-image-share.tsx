@@ -271,22 +271,28 @@ export function GlyphImageShare({ glyph, siteUrl }: GlyphImageShareProps) {
 
       const file = new File([blob], `linkflo-glyph-${glyph.shortCode}.png`, { type: "image/png" });
 
+      const prefillParam = encodeURIComponent(glyph.glyphSequence.join(","));
+      const scanLink = `${siteUrl}/scan?g=${prefillParam}`;
+      const shortLink = `${siteUrl}/r/${glyph.shortCode}`;
+      const shareText = `${glyph.glyphSequence.join(" ")}\n\nDecode: ${scanLink}`;
+
       if (navigator.share && navigator.canShare({ files: [file] })) {
         await navigator.share({
           title: "LinkFlo Glyph",
-          text: `Decode this glyph at ${siteUrl}/scan`,
+          text: shareText,
+          url: shortLink,
           files: [file],
         });
 
         toast({
           title: "Shared!",
-          description: "Glyph shared successfully",
+          description: "Glyph image and link shared successfully",
         });
       } else if (navigator.share) {
         await navigator.share({
           title: "LinkFlo Glyph",
-          text: `Decode this glyph: ${glyph.glyphSequence.join(" ")} at ${siteUrl}/scan`,
-          url: `${siteUrl}/r/${glyph.shortCode}`,
+          text: shareText,
+          url: shortLink,
         });
 
         toast({

@@ -743,5 +743,35 @@ export async function registerRoutes(
     }
   });
 
+  // Get audit logs with filtering
+  app.get("/api/admin/audit-logs", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 100;
+      const offset = parseInt(req.query.offset as string) || 0;
+      const action = req.query.action as string | undefined;
+      const entityType = req.query.entityType as string | undefined;
+      const userId = req.query.userId as string | undefined;
+      
+      const [logs, total] = await Promise.all([
+        storage.getAuditLogs({ limit, offset, action, entityType, userId }),
+        storage.getAuditLogCount({ action, entityType, userId }),
+      ]);
+      
+      res.json({ logs, total });
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
+  // Get all users (for admin user list)
+  app.get("/api/admin/users", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      res.json(users);
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
   return httpServer;
 }

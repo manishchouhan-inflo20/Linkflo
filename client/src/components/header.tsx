@@ -19,7 +19,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { LogOut, User, QrCode, ScanLine, LayoutGrid, Menu, Lock, Scale, Palette, BarChart3, Grid3X3 } from "lucide-react";
+import { LogOut, User, QrCode, ScanLine, LayoutGrid, Menu, Lock, Scale, Palette, BarChart3, Grid3X3, Activity } from "lucide-react";
 
 export function Header() {
   const { user, isAuthenticated, logout, isLoading } = useAuth();
@@ -38,6 +38,10 @@ export function Header() {
       if (e.key === "F10" && isSuperAdmin) {
         e.preventDefault();
         navigate("/admin");
+      }
+      if (e.key === "F6" && isSuperAdmin) {
+        e.preventDefault();
+        navigate("/admin/monitor");
       }
     };
     
@@ -194,6 +198,12 @@ export function Header() {
                       <Link href="/admin" className="cursor-pointer" data-testid="menu-admin">
                         <BarChart3 className="mr-2 h-4 w-4" />
                         Admin Dashboard
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/admin/monitor" className="cursor-pointer" data-testid="menu-monitor">
+                        <Activity className="mr-2 h-4 w-4" />
+                        Activity Monitor
                       </Link>
                     </DropdownMenuItem>
                   </>

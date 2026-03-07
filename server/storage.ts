@@ -90,6 +90,7 @@ export interface IStorage {
   
   // Users
   getUser(userId: string): Promise<{ id: string; isSuperAdmin: boolean | null } | undefined>;
+  getAllUsers(): Promise<{ id: string; email: string | null; firstName: string | null; lastName: string | null; isSuperAdmin: boolean | null; createdAt: Date | null }[]>;
   
   // Glyph Visits (Analytics)
   recordVisit(data: InsertGlyphVisit): Promise<GlyphVisit>;
@@ -497,6 +498,18 @@ class DatabaseStorage implements IStorage {
       .from(users)
       .where(eq(users.id, userId));
     return user;
+  }
+
+  async getAllUsers(): Promise<{ id: string; email: string | null; firstName: string | null; lastName: string | null; isSuperAdmin: boolean | null; createdAt: Date | null }[]> {
+    const { users } = await import("@shared/models/auth");
+    return db.select({
+      id: users.id,
+      email: users.email,
+      firstName: users.firstName,
+      lastName: users.lastName,
+      isSuperAdmin: users.isSuperAdmin,
+      createdAt: users.createdAt,
+    }).from(users).orderBy(desc(users.createdAt));
   }
   
   // Glyph Visits (Analytics)

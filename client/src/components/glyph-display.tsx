@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
-import { getSymbolName, getPlayStationColor, getXboxColor, getSymbolSetColor } from "@/lib/symbol-names";
+import { getSymbolName, getPlayStationColor, getXboxColor, getSymbolSetColor, isImageSymbol } from "@/lib/symbol-names";
 
 interface GlyphDisplayProps {
   glyphs: string[];
@@ -43,6 +43,13 @@ const glyphSizeClasses = {
   md: "min-w-14 min-h-14 px-3",
   lg: "min-w-20 min-h-20 px-4",
   xl: "min-w-24 min-h-24 px-5",
+};
+
+const imageSizes = {
+  sm: 20,
+  md: 32,
+  lg: 40,
+  xl: 48,
 };
 
 const getGlyphTextSize = (glyph: string, size: "sm" | "md" | "lg" | "xl") => {
@@ -108,23 +115,28 @@ export function GlyphDisplay({
         data-testid="glyph-display"
       >
         {glyphs.map((glyph, index) => {
-          const glyphColor = symbolSetName ? getSymbolSetColor(glyph, symbolSetName) : (getPlayStationColor(glyph) || getXboxColor(glyph));
+          const isImg = isImageSymbol(glyph);
+          const glyphColor = isImg ? null : (symbolSetName ? getSymbolSetColor(glyph, symbolSetName) : (getPlayStationColor(glyph) || getXboxColor(glyph)));
           return (
           <div key={index} className="flex flex-col items-center gap-1">
             <div
               className={cn(
                 "flex items-center justify-center rounded-lg bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20",
                 glyphSizeClasses[size],
-                getGlyphTextSize(glyph, size)
+                !isImg && getGlyphTextSize(glyph, size)
               )}
               style={glyphColor ? { borderColor: `${glyphColor}40`, backgroundColor: `${glyphColor}10` } : undefined}
               data-testid={`glyph-item-${index}`}
             >
-              <span className="text-foreground" style={glyphColor ? { color: glyphColor, fontWeight: 700 } : undefined}>{glyph}</span>
+              {isImg ? (
+                <img src={glyph} alt="symbol" className="object-contain" style={{ width: imageSizes[size], height: imageSizes[size] }} />
+              ) : (
+                <span className="text-foreground" style={glyphColor ? { color: glyphColor, fontWeight: 700 } : undefined}>{glyph}</span>
+              )}
             </div>
             {showNames && (
               <span className="text-xs text-muted-foreground text-center max-w-32 leading-tight truncate">
-                {getSymbolName(glyph)}
+                {isImg ? "image" : getSymbolName(glyph)}
               </span>
             )}
           </div>
@@ -149,7 +161,8 @@ export function GlyphDisplay({
       data-testid="glyph-display"
     >
       {glyphs.map((glyph, index) => {
-        const glyphColor = symbolSetName ? getSymbolSetColor(glyph, symbolSetName) : (getPlayStationColor(glyph) || getXboxColor(glyph));
+        const isImg = isImageSymbol(glyph);
+        const glyphColor = isImg ? null : (symbolSetName ? getSymbolSetColor(glyph, symbolSetName) : (getPlayStationColor(glyph) || getXboxColor(glyph)));
         return (
         <motion.div
           key={index}
@@ -160,12 +173,16 @@ export function GlyphDisplay({
             className={cn(
               "flex items-center justify-center rounded-lg bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20 shadow-sm",
               glyphSizeClasses[size],
-              getGlyphTextSize(glyph, size)
+              !isImg && getGlyphTextSize(glyph, size)
             )}
             style={glyphColor ? { borderColor: `${glyphColor}40`, backgroundColor: `${glyphColor}10` } : undefined}
             data-testid={`glyph-item-${index}`}
           >
-            <span className="text-foreground" style={glyphColor ? { color: glyphColor, fontWeight: 700 } : undefined}>{glyph}</span>
+            {isImg ? (
+              <img src={glyph} alt="symbol" className="object-contain" style={{ width: imageSizes[size], height: imageSizes[size] }} />
+            ) : (
+              <span className="text-foreground" style={glyphColor ? { color: glyphColor, fontWeight: 700 } : undefined}>{glyph}</span>
+            )}
           </div>
           {showNames && (
             <motion.span 
@@ -174,7 +191,7 @@ export function GlyphDisplay({
               animate={{ opacity: 1 }}
               transition={{ delay: 0.2 }}
             >
-              {getSymbolName(glyph)}
+              {isImg ? "image" : getSymbolName(glyph)}
             </motion.span>
           )}
         </motion.div>

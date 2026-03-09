@@ -3,7 +3,18 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Copy, Download, Share2, Image, Loader2, Check } from "lucide-react";
 import * as QRCode from "qrcode";
+import { isImageSymbol } from "@/lib/symbol-names";
 import type { GlyphRecord } from "@shared/schema";
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new window.Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
 
 interface GlyphImageShareProps {
   glyph: GlyphRecord;
@@ -53,11 +64,20 @@ export function GlyphImageShare({ glyph, siteUrl }: GlyphImageShareProps) {
     const maxFontSize = 42;
     const minFontSize = 16;
     let fontSize = maxFontSize;
+    const imgSize = 48;
+
+    const imageCache: Record<string, HTMLImageElement> = {};
+    for (const s of glyphSequence) {
+      if (isImageSymbol(s)) {
+        try { imageCache[s] = await loadImage(s); } catch {}
+      }
+    }
 
     ctx.font = `bold ${fontSize}px system-ui, -apple-system, sans-serif`;
     let measurements = glyphSequence.map((s) => ({
       text: s,
-      width: ctx.measureText(s).width,
+      width: isImageSymbol(s) ? imgSize : ctx.measureText(s).width,
+      isImg: isImageSymbol(s),
     }));
     let totalWidth = measurements.reduce((sum, m) => sum + m.width + boxPadX * 2, 0) + (glyphSequence.length - 1) * gap;
 
@@ -66,7 +86,8 @@ export function GlyphImageShare({ glyph, siteUrl }: GlyphImageShareProps) {
       ctx.font = `bold ${fontSize}px system-ui, -apple-system, sans-serif`;
       measurements = glyphSequence.map((s) => ({
         text: s,
-        width: ctx.measureText(s).width,
+        width: isImageSymbol(s) ? imgSize : ctx.measureText(s).width,
+        isImg: isImageSymbol(s),
       }));
       totalWidth = measurements.reduce((sum, m) => sum + m.width + boxPadX * 2, 0) + (glyphSequence.length - 1) * gap;
     }
@@ -96,9 +117,14 @@ export function GlyphImageShare({ glyph, siteUrl }: GlyphImageShareProps) {
       ctx.roundRect(boxX, boxY, boxW, boxHeight, 10);
       ctx.stroke();
 
-      ctx.fillStyle = "#e2e8f0";
-      ctx.font = `bold ${fontSize}px system-ui, -apple-system, sans-serif`;
-      ctx.fillText(m.text, boxX + boxW / 2, glyphY);
+      if (m.isImg && imageCache[m.text]) {
+        const drawSize = Math.min(imgSize, boxHeight - boxPadY);
+        ctx.drawImage(imageCache[m.text], boxX + (boxW - drawSize) / 2, glyphY - drawSize / 2, drawSize, drawSize);
+      } else {
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = `bold ${fontSize}px system-ui, -apple-system, sans-serif`;
+        ctx.fillText(m.text, boxX + boxW / 2, glyphY);
+      }
 
       cursorX += boxW + gap;
     });

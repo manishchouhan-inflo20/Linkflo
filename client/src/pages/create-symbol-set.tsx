@@ -26,7 +26,8 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
-import { Loader2, Plus, X, Palette, Sparkles, Pencil, AlertTriangle, Hash, Calendar, ChevronDown, Trash2, RefreshCw, Ban } from "lucide-react";
+import { Loader2, Plus, X, Palette, Sparkles, Pencil, AlertTriangle, Hash, Calendar, ChevronDown, Trash2, RefreshCw, Ban, Upload, ImageIcon } from "lucide-react";
+import { isImageSymbol } from "@/lib/symbol-names";
 import type { SymbolSet, GlyphRecord } from "@shared/schema";
 
 const formSchema = z.object({
@@ -34,7 +35,7 @@ const formSchema = z.object({
   codeword: z.string().min(3, "Codeword must be at least 3 characters").max(32, "Codeword must be less than 32 characters").regex(/^[a-z0-9_-]+$/, "Codeword can only contain lowercase letters, numbers, hyphens, and underscores"),
   description: z.string().max(200, "Description must be less than 200 characters").optional(),
   script: z.string().min(1, "Please select a script type"),
-  symbolsText: z.string().min(1, "Please enter at least one symbol"),
+  symbolsText: z.string().optional().default(""),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -72,6 +73,9 @@ export default function CreateSymbolSetPage() {
   const [deleteAction, setDeleteAction] = useState<'delete' | 'deactivate' | 'replace'>('deactivate');
   const [replacementSetId, setReplacementSetId] = useState<string>('');
   const [checkingAffected, setCheckingAffected] = useState(false);
+  const [imageSymbols, setImageSymbols] = useState<string[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
 
   const toggleSetExpanded = (id: string) => {
     setExpandedSets(prev => {
@@ -181,9 +185,50 @@ export default function CreateSymbolSetPage() {
     }
   }, [existingCodeword, form]);
 
+  const handleImageUpload = async (files: FileList | File[]) => {
+    const imageFiles = Array.from(files).filter(f =>
+      ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif", "image/svg+xml"].includes(f.type)
+    );
+    if (imageFiles.length === 0) {
+      toast({ title: "Invalid files", description: "Please upload PNG, JPG, WebP, GIF, or SVG images.", variant: "destructive" });
+      return;
+    }
+    setIsUploading(true);
+    try {
+      const formData = new FormData();
+      imageFiles.forEach(f => formData.append("images", f));
+      const response = await fetch("/api/upload-symbol-image", {
+        method: "POST",
+        body: formData,
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error("Upload failed");
+      const data = await response.json();
+      setImageSymbols(prev => [...prev, ...data.urls]);
+      toast({ title: "Images uploaded", description: `${data.urls.length} image symbol(s) added.` });
+    } catch (error) {
+      toast({ title: "Upload failed", description: "Could not upload images. Please try again.", variant: "destructive" });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const removeImageSymbol = (index: number) => {
+    setImageSymbols(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    if (e.dataTransfer.files.length > 0) {
+      handleImageUpload(e.dataTransfer.files);
+    }
+  };
+
   const createMutation = useMutation({
     mutationFn: async (values: FormValues) => {
-      const symbols = parseSymbols(values.symbolsText);
+      const textSymbols = parseSymbols(values.symbolsText);
+      const symbols = [...textSymbols, ...imageSymbols];
       const response = await apiRequest("POST", "/api/symbol-sets", {
         name: values.name,
         codeword: values.codeword,
@@ -210,6 +255,7 @@ export default function CreateSymbolSetPage() {
         symbolsText: "",
       });
       setParsedSymbols([]);
+      setImageSymbols([]);
       setIsEditingCodeword(false);
     },
     onError: (error: Error) => {
@@ -241,17 +287,18 @@ export default function CreateSymbolSetPage() {
     setParsedSymbols(newSymbols);
   };
 
+  const totalSymbolCount = parsedSymbols.length + imageSymbols.length;
+
   const onSubmit = (values: FormValues) => {
-    const symbols = parseSymbols(values.symbolsText);
-    if (symbols.length < 8) {
+    if (totalSymbolCount < 8) {
       toast({
         title: "Not Enough Symbols",
-        description: "Please add at least 8 unique symbols.",
+        description: "Please add at least 8 unique symbols (text + images combined).",
         variant: "destructive",
       });
       return;
     }
-    if (symbols.length > 256) {
+    if (totalSymbolCount > 256) {
       toast({
         title: "Too Many Symbols",
         description: "Please limit your set to 256 symbols maximum.",
@@ -444,8 +491,10 @@ export default function CreateSymbolSetPage() {
                                   </div>
                                   <div className="flex flex-wrap gap-1">
                                     {set.symbols.map((sym, i) => (
-                                      <Badge key={i} variant="outline" className="text-base">
-                                        {sym}
+                                      <Badge key={i} variant="outline" className="text-base px-1.5 py-0.5">
+                                        {isImageSymbol(sym) ? (
+                                          <img src={sym} alt="symbol" className="w-5 h-5 object-contain" />
+                                        ) : sym}
                                       </Badge>
                                     ))}
                                   </div>
@@ -560,7 +609,7 @@ export default function CreateSymbolSetPage() {
                   name="symbolsText"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Symbols</FormLabel>
+                      <FormLabel>Text Symbols</FormLabel>
                       <FormControl>
                         <Textarea
                           placeholder="Enter symbols separated by spaces, commas, or new lines. Example: sun moon star fire water earth wind"
@@ -571,20 +620,87 @@ export default function CreateSymbolSetPage() {
                         />
                       </FormControl>
                       <FormDescription>
-                        Each symbol can be up to 8 characters. Add at least 8 unique symbols.
+                        Each symbol can be up to 8 characters. You can mix text symbols with uploaded images.
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
 
-                {parsedSymbols.length > 0 && (
+                <div className="space-y-3">
+                  <Label className="flex items-center gap-2">
+                    <ImageIcon className="w-4 h-4" />
+                    Image Symbols
+                  </Label>
+                  <div
+                    className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors cursor-pointer ${
+                      isDragging ? "border-primary bg-primary/5" : "border-muted-foreground/25 hover:border-primary/50"
+                    }`}
+                    onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                    onDragLeave={() => setIsDragging(false)}
+                    onDrop={handleDrop}
+                    onClick={() => document.getElementById("image-upload-input")?.click()}
+                    data-testid="dropzone-images"
+                  >
+                    <input
+                      id="image-upload-input"
+                      type="file"
+                      multiple
+                      accept="image/png,image/jpeg,image/jpg,image/webp,image/gif,image/svg+xml"
+                      className="hidden"
+                      onChange={(e) => e.target.files && handleImageUpload(e.target.files)}
+                      data-testid="input-image-upload"
+                    />
+                    {isUploading ? (
+                      <div className="flex items-center justify-center gap-2">
+                        <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                        <span className="text-sm text-muted-foreground">Uploading and converting...</span>
+                      </div>
+                    ) : (
+                      <>
+                        <Upload className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
+                        <p className="text-sm text-muted-foreground">
+                          Drag & drop images here or click to browse
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          PNG, JPG, WebP, GIF, SVG — converted to 64×64 icons
+                        </p>
+                      </>
+                    )}
+                  </div>
+
+                  {imageSymbols.length > 0 && (
+                    <div className="flex flex-wrap gap-2 p-3 bg-muted/50 rounded-lg">
+                      {imageSymbols.map((url, index) => (
+                        <div
+                          key={index}
+                          className="relative group"
+                          data-testid={`image-symbol-${index}`}
+                        >
+                          <div className="w-12 h-12 rounded-lg border border-primary/20 bg-gradient-to-br from-primary/10 to-primary/5 flex items-center justify-center">
+                            <img src={url} alt={`symbol ${index + 1}`} className="w-8 h-8 object-contain" />
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => removeImageSymbol(index)}
+                            className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                            data-testid={`button-remove-image-${index}`}
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {totalSymbolCount > 0 && (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-sm text-muted-foreground">
-                        Preview ({parsedSymbols.length} symbols)
+                        Preview ({totalSymbolCount} symbols: {parsedSymbols.length} text{imageSymbols.length > 0 ? ` + ${imageSymbols.length} image` : ""})
                       </span>
-                      {parsedSymbols.length >= 8 && parsedSymbols.length <= 256 && (
+                      {totalSymbolCount >= 8 && totalSymbolCount <= 256 && (
                         <Badge variant="secondary" className="gap-1">
                           <Sparkles className="w-3 h-3" />
                           Valid
@@ -594,12 +710,23 @@ export default function CreateSymbolSetPage() {
                     <div className="flex flex-wrap gap-2 p-3 bg-muted/50 rounded-lg max-h-48 overflow-y-auto">
                       {parsedSymbols.map((symbol, index) => (
                         <Badge
-                          key={index}
+                          key={`text-${index}`}
                           variant="outline"
                           className="gap-1 group cursor-pointer text-lg"
                           onClick={() => removeSymbol(index)}
                         >
                           {symbol}
+                          <X className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                        </Badge>
+                      ))}
+                      {imageSymbols.map((url, index) => (
+                        <Badge
+                          key={`img-${index}`}
+                          variant="outline"
+                          className="gap-1 group cursor-pointer px-1.5 py-1"
+                          onClick={() => removeImageSymbol(index)}
+                        >
+                          <img src={url} alt="symbol" className="w-6 h-6 object-contain" />
                           <X className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
                         </Badge>
                       ))}
@@ -610,7 +737,7 @@ export default function CreateSymbolSetPage() {
                 <Button
                   type="submit"
                   className="w-full gap-2"
-                  disabled={createMutation.isPending || parsedSymbols.length < 8}
+                  disabled={createMutation.isPending || totalSymbolCount < 8}
                   data-testid="button-create"
                 >
                   {createMutation.isPending ? (

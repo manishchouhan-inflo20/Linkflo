@@ -170,6 +170,21 @@ End-to-end encrypted messaging that transforms confidential messages into beauti
 
 ## Recent Changes
 
+- Mar 2026: Image symbol support
+  - Users can upload images (PNG, JPG, WebP, GIF, SVG) as symbol set symbols
+  - Backend: `POST /api/upload-symbol-image` endpoint uses `multer` + `sharp` to resize to 64×64 PNG thumbnails
+  - Uploaded images stored in `uploads/symbols/` directory, served via express.static
+  - `isImageSymbol(sym)` helper: returns true if symbol starts with `/uploads/`
+  - `GlyphDisplay` renders `<img>` tags for image symbols with size-aware dimensions
+  - Image upload UI on create-symbol-set page with drag-and-drop, preview thumbnails, remove buttons
+  - Image symbols render correctly across: decode picker, glyph-viewer, my-glyphs, share image canvas
+  - Text and image symbols can be freely mixed in the same symbol set
+
+- Mar 2026: Inflo SSO duplicate email fix
+  - `upsertUser` in auth storage now handles different `sub` IDs for the same email
+  - Migrates all foreign key references (glyph_records, secret_glyphs, symbol_sets, audit_log, user_consents) to new ID
+  - Deletes old user record before inserting new one
+
 - Mar 2026: Colorful authentic symbol set rendering
   - `getSymbolSetColor()` in `symbol-names.ts` maps all 31 standard symbol sets to authentic colors
   - Per-symbol colors: PlayStation (blue/red/pink/green), Xbox (green/red/blue/yellow), Playing Cards (red/black), Chess (gold/dark), Hearts (multi-color), Currency (per-currency), Chemistry (per-element group)

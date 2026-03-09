@@ -12,7 +12,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { ScanLine, ExternalLink, Loader2, X, Plus, ArrowRight, Upload, Camera, ChevronDown, ChevronUp, Maximize2 } from "lucide-react";
 import { CameraCapture } from "@/components/camera-capture";
 import { Link, useSearch } from "wouter";
-import { getSymbolName } from "@/lib/symbol-names";
+import { getSymbolName, isImageSymbol } from "@/lib/symbol-names";
 import type { GlyphRecord, SymbolSet } from "@shared/schema";
 
 export default function ScanPage() {
@@ -430,9 +430,13 @@ export default function ScanPage() {
                               className="hover-elevate flex flex-col items-center justify-center w-24 h-20 p-1"
                               data-testid={`button-symbol-${idx}`}
                             >
-                              <span className="text-2xl">{symbol}</span>
+                              {isImageSymbol(symbol) ? (
+                                <img src={symbol} alt="symbol" className="w-7 h-7 object-contain" />
+                              ) : (
+                                <span className="text-2xl">{symbol}</span>
+                              )}
                               <span className="text-[9px] text-muted-foreground truncate max-w-full leading-tight">
-                                {getSymbolName(symbol)}
+                                {isImageSymbol(symbol) ? "image" : getSymbolName(symbol)}
                               </span>
                             </Button>
                           ))}
@@ -464,7 +468,9 @@ export default function ScanPage() {
                             className="text-lg px-3 py-1 gap-2"
                             data-testid={`badge-glyph-${index}`}
                           >
-                            {glyph}
+                            {isImageSymbol(glyph) ? (
+                              <img src={glyph} alt="symbol" className="w-6 h-6 object-contain" />
+                            ) : glyph}
                             <button
                               onClick={() => removeGlyph(index)}
                               className="hover:text-destructive"

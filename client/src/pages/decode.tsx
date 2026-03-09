@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { CameraCapture } from "@/components/camera-capture";
 import { useSearch } from "wouter";
-import { getSymbolName, getPlayStationColor, getXboxColor, getSymbolSetColor } from "@/lib/symbol-names";
+import { getSymbolName, getPlayStationColor, getXboxColor, getSymbolSetColor, isImageSymbol } from "@/lib/symbol-names";
 import type { GlyphRecord, SymbolSet } from "@shared/schema";
 
 export default function DecodePage() {
@@ -423,7 +423,8 @@ export default function DecodePage() {
           <div className="flex flex-wrap items-center justify-center gap-3 min-h-[76px] py-2">
             <AnimatePresence>
               {glyphInput.map((glyph, index) => {
-                const symbolColor = activeCategory ? getSymbolSetColor(glyph, activeCategory) : (getPlayStationColor(glyph) || getXboxColor(glyph));
+                const isImg = isImageSymbol(glyph);
+                const symbolColor = isImg ? null : (activeCategory ? getSymbolSetColor(glyph, activeCategory) : (getPlayStationColor(glyph) || getXboxColor(glyph)));
                 return (
                 <motion.div
                   key={`${glyph}-${index}`}
@@ -437,12 +438,16 @@ export default function DecodePage() {
                     style={symbolColor ? { borderColor: `${symbolColor}40`, backgroundColor: `${symbolColor}10` } : undefined}
                     data-testid={`badge-glyph-decode-${index}`}
                   >
-                    <span
-                      className="text-3xl"
-                      style={symbolColor ? { color: symbolColor, fontWeight: 700, textShadow: `0 0 1px ${symbolColor}40` } : undefined}
-                    >
-                      {glyph}
-                    </span>
+                    {isImg ? (
+                      <img src={glyph} alt="symbol" className="w-10 h-10 object-contain" />
+                    ) : (
+                      <span
+                        className="text-3xl"
+                        style={symbolColor ? { color: symbolColor, fontWeight: 700, textShadow: `0 0 1px ${symbolColor}40` } : undefined}
+                      >
+                        {glyph}
+                      </span>
+                    )}
                     <button
                       onClick={() => removeGlyph(index)}
                       className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-muted border border-border flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:bg-destructive hover:text-destructive-foreground hover:border-destructive transition-all"
@@ -465,7 +470,7 @@ export default function DecodePage() {
                 onChange={(e) => setCurrentGlyph(e.target.value)}
                 onKeyPress={handleKeyPress}
                 placeholder="Paste or type symbols (e.g. 🌸🎵⭐)"
-                className="border-0 shadow-none focus-visible:ring-0 bg-transparent px-1 text-lg"
+                className="border border-input rounded-md shadow-sm px-3 text-lg bg-background"
                 data-testid="input-glyph-decode"
               />
               {currentGlyph.trim() && (
@@ -667,14 +672,18 @@ export default function DecodePage() {
                       className="flex flex-col items-center justify-center py-3 px-1 bg-card hover:bg-primary/5 active:bg-primary/10 transition-colors group"
                       data-testid={`symbol-pick-${idx}`}
                     >
-                      <span
-                        className="text-2xl group-hover:scale-110 transition-transform"
-                        style={pickerColor ? { color: pickerColor, fontWeight: 700, textShadow: `0 0 1px ${pickerColor}40` } : undefined}
-                      >
-                        {symbol}
-                      </span>
+                      {isImageSymbol(symbol) ? (
+                        <img src={symbol} alt="symbol" className="w-8 h-8 object-contain group-hover:scale-110 transition-transform" />
+                      ) : (
+                        <span
+                          className="text-2xl group-hover:scale-110 transition-transform"
+                          style={pickerColor ? { color: pickerColor, fontWeight: 700, textShadow: `0 0 1px ${pickerColor}40` } : undefined}
+                        >
+                          {symbol}
+                        </span>
+                      )}
                       <span className="text-[9px] text-muted-foreground truncate max-w-full leading-tight mt-1">
-                        {getSymbolName(symbol)}
+                        {isImageSymbol(symbol) ? "image" : getSymbolName(symbol)}
                       </span>
                     </button>
                   );

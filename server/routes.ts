@@ -6,6 +6,11 @@ import { encodeUrlSchema, decodeGlyphSchema, insertSymbolSetSchema, insertInflot
 import { ZodError } from "zod";
 import { checkUrlSecurity } from "./lib/urlSecurity";
 import { recordGlyphVisit, recordSecretVisit, recordAuditTrail } from "./lib/visitorTracking";
+import multer from "multer";
+import sharp from "sharp";
+import path from "path";
+import fs from "fs";
+import crypto from "crypto";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -85,6 +90,51 @@ export async function registerRoutes(
       res.json(sets);
     } catch (error) {
       handleError(res, error);
+    }
+  });
+
+  const uploadsDir = path.resolve(process.cwd(), "uploads/symbols");
+  if (!fs.existsSync(uploadsDir)) {
+    fs.mkdirSync(uploadsDir, { recursive: true });
+  }
+
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 1024 * 1024 },
+    fileFilter: (_req, file, cb) => {
+      const allowed = ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif", "image/svg+xml"];
+      if (allowed.includes(file.mimetype)) {
+        cb(null, true);
+      } else {
+        cb(new Error("Invalid file type. Allowed: PNG, JPG, WebP, GIF, SVG"));
+      }
+    },
+  });
+
+  app.post("/api/upload-symbol-image", isAuthenticated, upload.array("images", 50), async (req: any, res) => {
+    try {
+      const files = req.files as Express.Multer.File[];
+      if (!files || files.length === 0) {
+        return res.status(400).json({ message: "No images provided" });
+      }
+
+      const urls: string[] = [];
+      for (const file of files) {
+        const filename = `${crypto.randomUUID()}.png`;
+        const outputPath = path.join(uploadsDir, filename);
+
+        await sharp(file.buffer)
+          .resize(64, 64, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
+          .png()
+          .toFile(outputPath);
+
+        urls.push(`/uploads/symbols/${filename}`);
+      }
+
+      res.json({ urls });
+    } catch (error) {
+      console.error("Image upload error:", error);
+      res.status(500).json({ message: "Failed to process images" });
     }
   });
 

@@ -10,7 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { ScanLine, ExternalLink, Loader2, X, Plus, ArrowRight, Upload, Camera, ChevronDown, ChevronUp, ArrowLeft, Sparkles } from "lucide-react";
 import { Label } from "@/components/ui/label";
-import { getSymbolName, getSymbolSetColor } from "@/lib/symbol-names";
+import { getSymbolName, getSymbolSetColor, isImageSymbol } from "@/lib/symbol-names";
 import { Link } from "wouter";
 import type { GlyphRecord, SymbolSet } from "@shared/schema";
 
@@ -414,9 +414,13 @@ export default function ScannerPage() {
                             className="hover-elevate flex flex-col items-center justify-center h-20 p-2"
                             data-testid={`button-symbol-${idx}-fullscreen`}
                           >
-                            <span className="text-2xl" style={pickerColor ? { color: pickerColor, fontWeight: 700 } : undefined}>{symbol}</span>
+                            {isImageSymbol(symbol) ? (
+                              <img src={symbol} alt="symbol" className="w-7 h-7 object-contain" />
+                            ) : (
+                              <span className="text-2xl" style={pickerColor ? { color: pickerColor, fontWeight: 700 } : undefined}>{symbol}</span>
+                            )}
                             <span className="text-[10px] text-muted-foreground truncate max-w-full leading-tight mt-1">
-                              {getSymbolName(symbol)}
+                              {isImageSymbol(symbol) ? "image" : getSymbolName(symbol)}
                             </span>
                           </Button>
                           );
@@ -450,7 +454,9 @@ export default function ScannerPage() {
                           onClick={() => removeGlyph(index)}
                           data-testid={`badge-glyph-${index}-fullscreen`}
                         >
-                          {glyph}
+                          {isImageSymbol(glyph) ? (
+                            <img src={glyph} alt="symbol" className="w-8 h-8 object-contain" />
+                          ) : glyph}
                           <X className="w-4 h-4 opacity-50 hover:opacity-100" />
                         </Badge>
                       </motion.div>

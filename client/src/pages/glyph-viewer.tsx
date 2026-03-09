@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import {
   Search, Grid3X3, ChevronDown, ChevronUp, Copy, Check
 } from "lucide-react";
-import { getSymbolName, getSymbolSetColor } from "@/lib/symbol-names";
+import { getSymbolName, getSymbolSetColor, isImageSymbol } from "@/lib/symbol-names";
 import { useToast } from "@/hooks/use-toast";
 import type { SymbolSet } from "@shared/schema";
 
@@ -205,7 +205,9 @@ export default function GlyphViewerPage() {
                       <div className="flex flex-wrap gap-2 mt-3">
                         {previewSymbols.map((symbol, idx) => {
                           const symColor = getSymbolSetColor(symbol, set.name);
-                          return (
+                          return isImageSymbol(symbol) ? (
+                            <img key={idx} src={symbol} alt="symbol" className="w-6 h-6 object-contain" />
+                          ) : (
                             <span
                               key={idx}
                               className="text-lg"
@@ -243,17 +245,21 @@ export default function GlyphViewerPage() {
                                   key={idx}
                                   onClick={() => handleCopySymbol(symbol)}
                                   className="flex flex-col items-center justify-center py-2.5 px-1 rounded-lg bg-muted/40 hover:bg-primary/10 active:bg-primary/15 transition-colors group relative"
-                                  title={`${symbol} — ${getSymbolName(symbol)} (click to copy)`}
+                                  title={`${isImageSymbol(symbol) ? "image symbol" : symbol + " — " + getSymbolName(symbol)} (click to copy)`}
                                   data-testid={`symbol-viewer-${set.id}-${idx}`}
                                 >
-                                  <span
-                                    className="text-xl group-hover:scale-110 transition-transform"
-                                    style={symColor ? { color: symColor, fontWeight: 700 } : undefined}
-                                  >
-                                    {symbol}
-                                  </span>
+                                  {isImageSymbol(symbol) ? (
+                                    <img src={symbol} alt="symbol" className="w-6 h-6 object-contain group-hover:scale-110 transition-transform" />
+                                  ) : (
+                                    <span
+                                      className="text-xl group-hover:scale-110 transition-transform"
+                                      style={symColor ? { color: symColor, fontWeight: 700 } : undefined}
+                                    >
+                                      {symbol}
+                                    </span>
+                                  )}
                                   <span className="text-[8px] text-muted-foreground truncate max-w-full leading-tight mt-0.5">
-                                    {getSymbolName(symbol)}
+                                    {isImageSymbol(symbol) ? "image" : getSymbolName(symbol)}
                                   </span>
                                   {isCopied && (
                                     <div className="absolute inset-0 flex items-center justify-center bg-background/80 rounded-lg">

@@ -1,3 +1,7 @@
+export function isImageSymbol(symbol: string): boolean {
+  return symbol.startsWith("/uploads/");
+}
+
 const symbolNames: Record<string, string> = {
   // Arrows
   "↑": "up arrow",

@@ -1,7 +1,6 @@
 import { users, type User, type UpsertUser } from "@shared/models/auth";
 import { db } from "../../db";
 import { eq } from "drizzle-orm";
-import { glyphRecords, symbolSets, secretGlyphs, auditLog, userConsents, userKeys } from "@shared/schema";
 
 export interface IAuthStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -15,38 +14,50 @@ class AuthStorage implements IAuthStorage {
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
+    const profileFields = {
+      email: userData.email,
+      firstName: userData.firstName,
+      lastName: userData.lastName,
+      profileImageUrl: userData.profileImageUrl,
+      updatedAt: new Date(),
+    };
+
+    if (userData.infloUserKey) {
+      const [existingByKey] = await db
+        .select()
+        .from(users)
+        .where(eq(users.infloUserKey, userData.infloUserKey));
+
+      if (existingByKey) {
+        const [updated] = await db
+          .update(users)
+          .set(profileFields)
+          .where(eq(users.id, existingByKey.id))
+          .returning();
+        return updated;
+      }
+    }
+
     if (userData.email) {
       const [existingByEmail] = await db
         .select()
         .from(users)
         .where(eq(users.email, userData.email));
 
-      if (existingByEmail && existingByEmail.id !== userData.id) {
-        const oldId = existingByEmail.id;
-        const newId = userData.id;
-
-        await db.transaction(async (tx) => {
-          await tx.update(glyphRecords).set({ createdBy: newId }).where(eq(glyphRecords.createdBy, oldId));
-          await tx.update(secretGlyphs).set({ userId: newId }).where(eq(secretGlyphs.userId, oldId));
-          await tx.update(symbolSets).set({ createdBy: newId }).where(eq(symbolSets.createdBy, oldId));
-          await tx.update(auditLog).set({ userId: newId }).where(eq(auditLog.userId, oldId));
-          await tx.update(userConsents).set({ userId: newId }).where(eq(userConsents.userId, oldId));
-          await tx.update(userKeys).set({ userId: newId }).where(eq(userKeys.userId, oldId));
-          await tx.delete(users).where(eq(users.id, oldId));
-        });
+      if (existingByEmail) {
+        const [updated] = await db
+          .update(users)
+          .set({ ...profileFields, infloUserKey: userData.infloUserKey })
+          .where(eq(users.id, existingByEmail.id))
+          .returning();
+        return updated;
       }
     }
 
+    const { id: _ignored, ...insertData } = userData as any;
     const [user] = await db
       .insert(users)
-      .values(userData)
-      .onConflictDoUpdate({
-        target: users.id,
-        set: {
-          ...userData,
-          updatedAt: new Date(),
-        },
-      })
+      .values(insertData)
       .returning();
     return user;
   }

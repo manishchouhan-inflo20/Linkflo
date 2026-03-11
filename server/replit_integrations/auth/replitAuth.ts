@@ -5,7 +5,7 @@ import crypto from "crypto";
 import { authStorage } from "./storage";
 import { recordAuditTrail } from "../../lib/visitorTracking";
 
-const INFLO_SSO_BASE = "https://sso.infloapp.com";
+const INFLO_SSO_BASE = "https://infloapp.com";
 
 export function getSession() {
   const sessionTtl = 7 * 24 * 60 * 60 * 1000;
@@ -29,37 +29,44 @@ export function getSession() {
   });
 }
 
-async function exchangeCodeForTokens(code: string, redirectUri: string) {
-  const response = await fetch(`${INFLO_SSO_BASE}/oauth/token`, {
+async function quickAuth(code: string, redirectUri: string) {
+  const response = await fetch(`${INFLO_SSO_BASE}/oauth/quick-auth`, {
     method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "authorization_code",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
       code,
-      redirect_uri: redirectUri,
       client_id: process.env.INFLO_CLIENT_ID!,
       client_secret: process.env.INFLO_CLIENT_SECRET!,
+      redirect_uri: redirectUri,
     }),
   });
 
-  if (!response.ok) {
-    const error = await response.text();
-    throw new Error(`Token exchange failed: ${error}`);
+  const data = await response.json();
+
+  if (data.error) {
+    throw new Error(`Quick Auth failed: ${data.error} — ${data.error_description ?? ""}`);
   }
 
-  return response.json();
-}
-
-async function fetchUserInfo(accessToken: string) {
-  const response = await fetch(`${INFLO_SSO_BASE}/oauth/userinfo`, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
-
   if (!response.ok) {
-    throw new Error("Failed to fetch user info from Inflo SSO");
+    throw new Error(`Quick Auth HTTP ${response.status}`);
   }
 
-  return response.json();
+  return data as {
+    access_token: string;
+    id_token?: string;
+    refresh_token?: string;
+    expires_in?: number;
+    user: {
+      sub: string;
+      uid?: string;
+      email: string;
+      email_verified?: boolean;
+      name?: string;
+      given_name?: string;
+      family_name?: string;
+      picture?: string;
+    };
+  };
 }
 
 export async function setupAuth(app: Express) {
@@ -101,45 +108,50 @@ export async function setupAuth(app: Express) {
       delete (req.session as any).oauthState;
 
       const redirectUri = `https://${req.hostname}/api/callback`;
-      const tokens = await exchangeCodeForTokens(code, redirectUri);
-      const userInfo = await fetchUserInfo(tokens.access_token);
+      const data = await quickAuth(code, redirectUri);
+      const { user: inflUser } = data;
 
-      const userId = userInfo.sub;
-      console.log("Inflo SSO userInfo fields:", Object.keys(userInfo), JSON.stringify(userInfo));
-      await authStorage.upsertUser({
-        id: userId,
-        email: userInfo.email,
-        firstName: userInfo.firstName || userInfo.first_name || userInfo.given_name,
-        lastName: userInfo.lastName || userInfo.last_name || userInfo.family_name,
-        profileImageUrl: userInfo.picture || userInfo.profileImageUrl || userInfo.avatar || userInfo.avatar_url || userInfo.photo || userInfo.image,
+      console.log("Inflo SSO quick-auth user fields:", Object.keys(inflUser), JSON.stringify(inflUser));
+
+      const savedUser = await authStorage.upsertUser({
+        infloUserKey: inflUser.sub,
+        email: inflUser.email,
+        firstName: inflUser.given_name ?? inflUser.name?.split(" ")[0],
+        lastName: inflUser.family_name ?? inflUser.name?.split(" ").slice(1).join(" "),
+        profileImageUrl: inflUser.picture ?? undefined,
       });
 
-      (req.session as any).userId = userId;
-      (req.session as any).accessToken = tokens.access_token;
-      (req.session as any).refreshToken = tokens.refresh_token;
-      (req.session as any).expiresAt = tokens.expires_in
-        ? Math.floor(Date.now() / 1000) + tokens.expires_in
+      (req.session as any).userId = savedUser.id;
+      (req.session as any).accessToken = data.access_token;
+      (req.session as any).refreshToken = data.refresh_token;
+      (req.session as any).expiresAt = data.expires_in
+        ? Math.floor(Date.now() / 1000) + data.expires_in
         : undefined;
 
-      (req as any).user = { claims: { sub: userId } };
-      recordAuditTrail(req, "login", "user", userId, {
-        email: userInfo.email,
+      (req as any).user = { claims: { sub: savedUser.id } };
+      recordAuditTrail(req, "login", "user", savedUser.id, {
+        email: inflUser.email,
         provider: "inflo_sso",
       }).catch(() => {});
 
       res.redirect("/");
-    } catch (error) {
-      console.error("Inflo SSO callback error:", error);
+    } catch (err) {
+      console.error("Inflo SSO callback error:", err);
       res.redirect("/?auth_error=token_exchange_failed");
     }
   });
 
   app.get("/api/logout", (req, res) => {
+    const hostname = req.hostname;
     req.session.destroy((err) => {
       if (err) {
         console.error("Session destroy error:", err);
       }
-      res.redirect("/");
+      const logoutUrl = new URL(`${INFLO_SSO_BASE}/oauth/authorize`);
+      logoutUrl.searchParams.set("client_id", process.env.INFLO_CLIENT_ID!);
+      logoutUrl.searchParams.set("prompt", "logout");
+      logoutUrl.searchParams.set("redirect_uri", `https://${hostname}/`);
+      res.redirect(logoutUrl.toString());
     });
   });
 }

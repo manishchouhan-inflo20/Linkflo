@@ -141,6 +141,10 @@ export async function setupAuth(app: Express) {
     }
   });
 
+  app.get("/callback", (req, res) => {
+    res.redirect("/");
+  });
+
   app.get("/api/logout", (req, res) => {
     const hostname = req.hostname;
     req.session.destroy((err) => {
@@ -150,7 +154,7 @@ export async function setupAuth(app: Express) {
       const logoutUrl = new URL(`${INFLO_SSO_BASE}/oauth/authorize`);
       logoutUrl.searchParams.set("client_id", process.env.INFLO_CLIENT_ID!);
       logoutUrl.searchParams.set("prompt", "logout");
-      logoutUrl.searchParams.set("redirect_uri", `https://${hostname}/api/callback`);
+      logoutUrl.searchParams.set("redirect_uri", `https://${hostname}/callback`);
       res.redirect(logoutUrl.toString());
     });
   });

@@ -98,7 +98,7 @@ export async function setupAuth(app: Express) {
       }
 
       if (!code || typeof code !== "string") {
-        return res.redirect("/?auth_error=no_code");
+        return res.redirect("/");
       }
 
       const savedState = (req.session as any).oauthState;
@@ -150,7 +150,7 @@ export async function setupAuth(app: Express) {
       const logoutUrl = new URL(`${INFLO_SSO_BASE}/oauth/authorize`);
       logoutUrl.searchParams.set("client_id", process.env.INFLO_CLIENT_ID!);
       logoutUrl.searchParams.set("prompt", "logout");
-      logoutUrl.searchParams.set("redirect_uri", `https://${hostname}/`);
+      logoutUrl.searchParams.set("redirect_uri", `https://${hostname}/api/callback`);
       res.redirect(logoutUrl.toString());
     });
   });

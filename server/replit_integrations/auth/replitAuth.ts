@@ -5,7 +5,7 @@ import crypto from "crypto";
 import { authStorage } from "./storage";
 import { recordAuditTrail } from "../../lib/visitorTracking";
 
-const INFLO_SSO_BASE = "https://infloapp.com";
+const INFLO_SSO_BASE = process.env.INFLO_SSO_BASE ?? "https://infloapp.com";
 
 export function getSession() {
   const sessionTtl = 7 * 24 * 60 * 60 * 1000;

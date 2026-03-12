@@ -8,6 +8,10 @@ import { recordAuditTrail } from "../../lib/visitorTracking";
 
 const INFLO_SSO_BASE = process.env.INFLO_SSO_BASE ?? "https://sso.infloapp.com";
 
+function getRedirectUri(hostname: string): string {
+  return `https://${hostname}/callback`;
+}
+
 let jwks: ReturnType<typeof createRemoteJWKSet> | null = null;
 let jwksFetchedAt = 0;
 const JWKS_TTL_MS = 60 * 60 * 1000;
@@ -103,7 +107,7 @@ export async function setupAuth(app: Express) {
     const state = crypto.randomBytes(16).toString("hex");
     (req.session as any).oauthState = state;
 
-    const redirectUri = `https://${req.hostname}/callback`;
+    const redirectUri = getRedirectUri(req.hostname);
     const authUrl = new URL(`${INFLO_SSO_BASE}/oauth/authorize`);
     authUrl.searchParams.set("client_id", process.env.INFLO_CLIENT_ID!);
     authUrl.searchParams.set("redirect_uri", redirectUri);
@@ -138,7 +142,7 @@ export async function setupAuth(app: Express) {
       }
       delete (req.session as any).oauthState;
 
-      const redirectUri = `https://${req.hostname}/callback`;
+      const redirectUri = getRedirectUri(req.hostname);
       const data = await quickAuth(code, redirectUri);
       const { user: inflUser } = data;
 
@@ -187,7 +191,7 @@ export async function setupAuth(app: Express) {
       }
       const logoutUrl = new URL(`${INFLO_SSO_BASE}/oauth/logout`);
       logoutUrl.searchParams.set("client_id", process.env.INFLO_CLIENT_ID!);
-      logoutUrl.searchParams.set("post_logout_redirect_uri", `https://${hostname}/callback`);
+      logoutUrl.searchParams.set("post_logout_redirect_uri", getRedirectUri(hostname));
       res.redirect(logoutUrl.toString());
     });
   });

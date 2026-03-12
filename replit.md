@@ -193,6 +193,15 @@ End-to-end encrypted messaging that transforms confidential messages into beauti
   - Colors applied in: symbol picker, glyph entry containers, glyph display, landing page samples
   - Glyph share image generation improved: dynamic text measurement, auto-scaling font, individual rounded boxes
 
+- Mar 2026: Inflo SSO integration fully aligned with quick-start spec
+  - Added `inflo_user_key` column to `users` table — stores Inflo `sub`; `users.id` stays as internal UUID
+  - Switched from two-call flow (`/oauth/token` + `/oauth/userinfo`) to single `POST /oauth/quick-auth`
+  - `upsertUser` now looks up by `inflo_user_key` first, then email fallback — eliminates FK crash on duplicate email
+  - Consolidated login and post-logout to single `/callback` route; `/api/callback` kept as redirect alias
+  - Logout uses dedicated `/oauth/logout?post_logout_redirect_uri=...` endpoint (not `prompt=logout`)
+  - id_token verified with ES256 via JWKS (`/.well-known/jwks.json`) using `jose`; JWKS cached 1 hour
+  - `INFLO_SSO_BASE` env var controls the SSO base URL (set to `https://sso.infloapp.com`)
+
 - Mar 2026: Comprehensive audit trail system
   - New `audit_log` table tracking all user actions with full context
   - Tracks: glyph create/decode/resolve/delete, secret create/view/renew/delete, symbol set create/delete, login

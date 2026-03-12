@@ -2,10 +2,24 @@ import session from "express-session";
 import type { Express, RequestHandler } from "express";
 import connectPg from "connect-pg-simple";
 import crypto from "crypto";
+import { createRemoteJWKSet, jwtVerify } from "jose";
 import { authStorage } from "./storage";
 import { recordAuditTrail } from "../../lib/visitorTracking";
 
-const INFLO_SSO_BASE = process.env.INFLO_SSO_BASE ?? "https://infloapp.com";
+const INFLO_SSO_BASE = process.env.INFLO_SSO_BASE ?? "https://sso.infloapp.com";
+
+let jwks: ReturnType<typeof createRemoteJWKSet> | null = null;
+let jwksFetchedAt = 0;
+const JWKS_TTL_MS = 60 * 60 * 1000;
+
+function getJwks() {
+  const now = Date.now();
+  if (!jwks || now - jwksFetchedAt > JWKS_TTL_MS) {
+    jwks = createRemoteJWKSet(new URL(`${INFLO_SSO_BASE}/.well-known/jwks.json`));
+    jwksFetchedAt = now;
+  }
+  return jwks;
+}
 
 export function getSession() {
   const sessionTtl = 7 * 24 * 60 * 60 * 1000;
@@ -58,7 +72,6 @@ async function quickAuth(code: string, redirectUri: string) {
     expires_in?: number;
     user: {
       sub: string;
-      uid?: string;
       email: string;
       email_verified?: boolean;
       name?: string;
@@ -69,6 +82,19 @@ async function quickAuth(code: string, redirectUri: string) {
   };
 }
 
+async function verifyIdToken(idToken: string): Promise<boolean> {
+  try {
+    await jwtVerify(idToken, getJwks(), {
+      issuer: INFLO_SSO_BASE,
+      audience: process.env.INFLO_CLIENT_ID!,
+    });
+    return true;
+  } catch (err) {
+    console.error("id_token verification failed:", err);
+    return false;
+  }
+}
+
 export async function setupAuth(app: Express) {
   app.set("trust proxy", 1);
   app.use(getSession());
@@ -77,7 +103,7 @@ export async function setupAuth(app: Express) {
     const state = crypto.randomBytes(16).toString("hex");
     (req.session as any).oauthState = state;
 
-    const redirectUri = `https://${req.hostname}/api/callback`;
+    const redirectUri = `https://${req.hostname}/callback`;
     const authUrl = new URL(`${INFLO_SSO_BASE}/oauth/authorize`);
     authUrl.searchParams.set("client_id", process.env.INFLO_CLIENT_ID!);
     authUrl.searchParams.set("redirect_uri", redirectUri);
@@ -88,7 +114,12 @@ export async function setupAuth(app: Express) {
     res.redirect(authUrl.toString());
   });
 
-  app.get("/api/callback", async (req, res) => {
+  app.get("/api/callback", (req, res) => {
+    const qs = new URLSearchParams(req.query as Record<string, string>).toString();
+    res.redirect(`/callback${qs ? "?" + qs : ""}`);
+  });
+
+  app.get("/callback", async (req, res) => {
     try {
       const { code, state, error } = req.query;
 
@@ -107,11 +138,18 @@ export async function setupAuth(app: Express) {
       }
       delete (req.session as any).oauthState;
 
-      const redirectUri = `https://${req.hostname}/api/callback`;
+      const redirectUri = `https://${req.hostname}/callback`;
       const data = await quickAuth(code, redirectUri);
       const { user: inflUser } = data;
 
       console.log("Inflo SSO quick-auth user fields:", Object.keys(inflUser), JSON.stringify(inflUser));
+
+      if (data.id_token) {
+        const valid = await verifyIdToken(data.id_token);
+        if (!valid) {
+          return res.redirect("/?auth_error=token_verification_failed");
+        }
+      }
 
       const savedUser = await authStorage.upsertUser({
         infloUserKey: inflUser.sub,
@@ -141,20 +179,15 @@ export async function setupAuth(app: Express) {
     }
   });
 
-  app.get("/callback", (req, res) => {
-    res.redirect("/");
-  });
-
   app.get("/api/logout", (req, res) => {
     const hostname = req.hostname;
     req.session.destroy((err) => {
       if (err) {
         console.error("Session destroy error:", err);
       }
-      const logoutUrl = new URL(`${INFLO_SSO_BASE}/oauth/authorize`);
+      const logoutUrl = new URL(`${INFLO_SSO_BASE}/oauth/logout`);
       logoutUrl.searchParams.set("client_id", process.env.INFLO_CLIENT_ID!);
-      logoutUrl.searchParams.set("prompt", "logout");
-      logoutUrl.searchParams.set("redirect_uri", `https://${hostname}/callback`);
+      logoutUrl.searchParams.set("post_logout_redirect_uri", `https://${hostname}/callback`);
       res.redirect(logoutUrl.toString());
     });
   });

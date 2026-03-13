@@ -183,16 +183,29 @@ export async function setupAuth(app: Express) {
     }
   });
 
-  app.get("/api/logout", (req, res) => {
-    const hostname = req.hostname;
+  app.get("/api/logout", async (req, res) => {
+    const accessToken = (req.session as any).accessToken as string | undefined;
+
+    if (accessToken) {
+      try {
+        const params = new URLSearchParams({
+          client_id: process.env.INFLO_CLIENT_ID!,
+          access_token: accessToken,
+        });
+        const ssoRes = await fetch(`${INFLO_SSO_BASE}/oauth/logout?${params}`);
+        const result = await ssoRes.json();
+        console.log("Inflo SSO logout:", result);
+      } catch (err) {
+        console.error("Inflo SSO logout call failed:", err);
+      }
+    }
+
     req.session.destroy((err) => {
       if (err) {
         console.error("Session destroy error:", err);
       }
-      const logoutUrl = new URL(`${INFLO_SSO_BASE}/oauth/logout`);
-      logoutUrl.searchParams.set("client_id", process.env.INFLO_CLIENT_ID!);
-      logoutUrl.searchParams.set("post_logout_redirect_uri", getRedirectUri(hostname));
-      res.redirect(logoutUrl.toString());
+      res.clearCookie("connect.sid");
+      res.redirect("/");
     });
   });
 }

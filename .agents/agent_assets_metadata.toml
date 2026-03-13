@@ -6,3 +6,9 @@ id = "_ybg2dGjpmeR6jLvvF6JC"
 uri = "file://attached_assets/image_1773420356353_nobg.png"
 type = "image"
 title = "Logo — background removed"
+
+[[outputs]]
+id = "cDBBdS9BDt9GzsFtHADGq"
+uri = "file://attached_assets/logo.svg"
+type = "image"
+title = "logo.svg"

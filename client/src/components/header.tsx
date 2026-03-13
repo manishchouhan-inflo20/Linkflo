@@ -75,7 +75,7 @@ export function Header() {
             <SheetContent side="left" className="w-64">
               <SheetHeader>
                 <SheetTitle className="flex items-center gap-2">
-                  <img src="/logo.png" alt="LinkFlo" className="w-8 h-8 object-contain" />
+                  <img src="/logo.svg" alt="LinkFlo" className="w-8 h-8 object-contain" />
                   LinkFlo
                 </SheetTitle>
               </SheetHeader>
@@ -106,7 +106,7 @@ export function Header() {
 
           <Link href="/" data-testid="link-home">
             <div className="flex items-center gap-2 font-bold text-xl">
-              <img src="/logo.png" alt="LinkFlo" className="w-8 h-8 object-contain" />
+              <img src="/logo.svg" alt="LinkFlo" className="w-8 h-8 object-contain" />
               <span className="hidden sm:inline">LinkFlo</span>
             </div>
           </Link>

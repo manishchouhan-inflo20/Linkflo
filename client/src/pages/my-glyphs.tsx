@@ -266,7 +266,7 @@ export default function MyGlyphsPage() {
             </TabsTrigger>
             <TabsTrigger value="symbol-sets" className="gap-2" data-testid="tab-symbol-sets">
               <Palette className="w-4 h-4" />
-              Symbol Sets ({mySets.length})
+              Code Sets ({mySets.length})
             </TabsTrigger>
           </TabsList>
 
@@ -479,14 +479,14 @@ export default function MyGlyphsPage() {
                   <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-muted/50 flex items-center justify-center">
                     <Palette className="w-10 h-10 text-muted-foreground/50" />
                   </div>
-                  <h2 className="text-xl font-semibold mb-2">No Custom Symbol Sets</h2>
+                  <h2 className="text-xl font-semibold mb-2">No Custom Code Sets</h2>
                   <p className="text-muted-foreground mb-6">
                     Create your own collection of symbols for unique glyph sequences
                   </p>
                   <Link href="/create-symbol-set">
                     <Button className="gap-2" data-testid="button-create-first-set">
                       <Plus className="w-4 h-4" />
-                      Create Symbol Set
+                      Create Code Set
                     </Button>
                   </Link>
                 </CardContent>

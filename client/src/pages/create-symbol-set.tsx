@@ -227,7 +227,7 @@ export default function CreateSymbolSetPage() {
       setSetToDelete(null);
       setAffectedGlyphs(null);
       toast({
-        title: "Symbol Set Deleted",
+        title: "Code Set Deleted",
         description: data.affectedGlyphs > 0 
           ? `Symbol set deleted. ${data.affectedGlyphs} glyph(s) were ${deleteAction === 'delete' ? 'deleted' : deleteAction === 'deactivate' ? 'deactivated' : 'updated'}.`
           : "Symbol set deleted successfully.",
@@ -352,7 +352,7 @@ export default function CreateSymbolSetPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/symbol-sets"] });
       queryClient.invalidateQueries({ queryKey: ["/api/my-symbol-sets"] });
       toast({
-        title: "Symbol Set Created!",
+        title: "Code Set Created!",
         description: "Your custom symbol set is now available for use.",
       });
       form.reset({
@@ -455,7 +455,7 @@ export default function CreateSymbolSetPage() {
         transition={{ duration: 0.5 }}
       >
         <div className="text-center mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold mb-2">Create Custom Symbol Set</h1>
+          <h1 className="text-3xl md:text-4xl font-bold mb-2">Create Custom Code Set</h1>
           <p className="text-muted-foreground">
             Design your own collection of symbols for unique glyph sequences
           </p>
@@ -547,7 +547,7 @@ export default function CreateSymbolSetPage() {
                   <div className="pt-4 border-t">
                     <h3 className="text-sm font-medium mb-3 flex items-center gap-2">
                       <Palette className="w-4 h-4" />
-                      My Symbol Sets ({mySets.length})
+                      My Code Sets ({mySets.length})
                     </h3>
                     <div className="grid gap-2">
                       {mySets.map((set) => {
@@ -619,7 +619,7 @@ export default function CreateSymbolSetPage() {
                                       data-testid={`button-delete-${set.id}`}
                                     >
                                       <Trash2 className="w-3 h-3" />
-                                      Delete Symbol Set
+                                      Delete Code Set
                                     </Button>
                                   </div>
                                 </div>
@@ -638,7 +638,7 @@ export default function CreateSymbolSetPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Palette className="w-5 h-5" />
-                  New Symbol Set
+                  New Code Set
                 </CardTitle>
                 <CardDescription>
                   Create a personalized set of symbols (8-256 symbols, max 8 characters each)
@@ -864,7 +864,7 @@ export default function CreateSymbolSetPage() {
                   ) : (
                     <>
                       <Plus className="w-4 h-4" />
-                      Create Symbol Set
+                      Create Code Set
                     </>
                   )}
                 </Button>
@@ -951,7 +951,7 @@ export default function CreateSymbolSetPage() {
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5 text-destructive" />
-                Delete Symbol Set
+                Delete Code Set
               </DialogTitle>
               <DialogDescription>
                 {setToDelete && `Are you sure you want to delete "${setToDelete.name}"?`}
@@ -997,7 +997,7 @@ export default function CreateSymbolSetPage() {
                       <Label htmlFor="action-replace" className="cursor-pointer flex-1">
                         <div className="flex items-center gap-2 font-medium">
                           <RefreshCw className="w-4 h-4" />
-                          Replace Symbol Set
+                          Replace Code Set
                         </div>
                         <p className="text-sm text-muted-foreground mt-1">
                           Transfer affected glyphs to a different symbol set.
@@ -1076,7 +1076,7 @@ export default function CreateSymbolSetPage() {
                     Deleting...
                   </>
                 ) : (
-                  "Delete Symbol Set"
+                  "Delete Code Set"
                 )}
               </Button>
             </DialogFooter>

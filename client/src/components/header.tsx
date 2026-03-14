@@ -51,7 +51,6 @@ export function Header() {
 
   const navItems = [
     { href: "/generate", label: "Generate", icon: QrCode },
-    { href: "/viewer", label: "Viewer", icon: Grid3X3 },
     { href: "/my-glyphs", label: "My Glyphs", icon: LayoutGrid },
   ];
 
@@ -100,11 +99,20 @@ export function Header() {
                     {item.label}
                   </Button>
                 ))}
+                <Button
+                  variant={location === "/viewer" ? "secondary" : "ghost"}
+                  className="w-full justify-start gap-3"
+                  data-testid="mobile-nav-glyph-viewer"
+                  onClick={() => handleMobileNavClick("/viewer")}
+                >
+                  <Grid3X3 className="h-4 w-4" />
+                  Glyph Viewer
+                </Button>
               </nav>
             </SheetContent>
           </Sheet>
 
-          <Link href="/" data-testid="link-home">
+          <Link href="/" data-testid="link-home" className="-ml-2">
             <div className="flex items-center gap-2 font-bold text-xl">
               <img src="/logo.svg" alt="LinkFlo" className="w-8 h-8 object-contain" />
               <span className="hidden sm:inline">LinkFlo</span>
@@ -141,6 +149,17 @@ export function Header() {
         </Link>
 
         <div className="flex items-center gap-2 flex-1 justify-end">
+          <Link href="/viewer">
+            <Button
+              variant={location === "/viewer" ? "secondary" : "ghost"}
+              size="sm"
+              className="hidden md:flex gap-2"
+              data-testid="nav-glyph-viewer"
+            >
+              <Grid3X3 className="h-4 w-4" />
+              Glyph Viewer
+            </Button>
+          </Link>
           <ThemeToggle />
 
           {isLoading ? (
@@ -173,6 +192,12 @@ export function Header() {
                   <Link href="/my-glyphs" className="cursor-pointer" data-testid="menu-my-glyphs">
                     <LayoutGrid className="mr-2 h-4 w-4" />
                     My Glyphs
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/viewer" className="cursor-pointer" data-testid="menu-glyph-viewer">
+                    <Grid3X3 className="mr-2 h-4 w-4" />
+                    Glyph Viewer
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>

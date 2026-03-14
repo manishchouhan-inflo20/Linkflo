@@ -6,7 +6,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { authStorage } from "./storage";
 import { recordAuditTrail } from "../../lib/visitorTracking";
 
-const INFLO_SSO_BASE = process.env.INFLO_SSO_BASE ?? "https://sso.infloapp.com";
+const INFLO_SSO_BASE = process.env.INFLO_SSO_BASE ?? "https://infloapp.com";
 
 function getRedirectUri(hostname: string): string {
   return `https://${hostname}/callback`;
@@ -184,28 +184,20 @@ export async function setupAuth(app: Express) {
   });
 
   app.get("/api/logout", async (req, res) => {
-    const accessToken = (req.session as any).accessToken as string | undefined;
-
-    if (accessToken) {
-      try {
-        const params = new URLSearchParams({
-          client_id: process.env.INFLO_CLIENT_ID!,
-          access_token: accessToken,
-        });
-        const ssoRes = await fetch(`${INFLO_SSO_BASE}/oauth/logout?${params}`);
-        const result = await ssoRes.json();
-        console.log("Inflo SSO logout:", result);
-      } catch (err) {
-        console.error("Inflo SSO logout call failed:", err);
-      }
-    }
+    const hostname = req.hostname;
 
     req.session.destroy((err) => {
       if (err) {
         console.error("Session destroy error:", err);
       }
       res.clearCookie("connect.sid");
-      res.redirect("/");
+
+      const logoutUrl = new URL(`${INFLO_SSO_BASE}/oauth/authorize`);
+      logoutUrl.searchParams.set("client_id", process.env.INFLO_CLIENT_ID!);
+      logoutUrl.searchParams.set("prompt", "logout");
+      logoutUrl.searchParams.set("redirect_uri", `https://${hostname}/`);
+
+      res.redirect(logoutUrl.toString());
     });
   });
 }

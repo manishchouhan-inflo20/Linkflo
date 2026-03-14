@@ -26,7 +26,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
-import { Loader2, Plus, X, Palette, Sparkles, Pencil, AlertTriangle, Hash, Calendar, ChevronDown, Trash2, RefreshCw, Ban, Upload, ImageIcon } from "lucide-react";
+import { Loader2, Plus, X, Palette, Sparkles, Pencil, AlertTriangle, Hash, Calendar, ChevronDown, Trash2, RefreshCw, Ban, Upload, ImageIcon, Scissors, Grid3X3 } from "lucide-react";
 import { isImageSymbol } from "@/lib/symbol-names";
 import type { SymbolSet, GlyphRecord } from "@shared/schema";
 
@@ -39,6 +39,73 @@ const formSchema = z.object({
 });
 
 type FormValues = z.infer<typeof formSchema>;
+
+async function detectSpriteTiles(file: File): Promise<{ tiles: Blob[]; rows: number; cols: number } | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const { width, height } = img;
+      if (width <= 80 && height <= 80) { resolve(null); return; }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(img, 0, 0);
+      const { data } = ctx.getImageData(0, 0, width, height);
+
+      function isSeparatorLine(start: number, count: number, stride: number): boolean {
+        let bgCount = 0;
+        for (let i = 0; i < count; i++) {
+          const idx = (start + i * stride) * 4;
+          const a = data[idx + 3];
+          const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+          if (a < 15 || (r > 230 && g > 230 && b > 230)) bgCount++;
+        }
+        return bgCount / count > 0.92;
+      }
+
+      const sepRows = Array.from({ length: height }, (_, y) => isSeparatorLine(y * width, width, 1));
+      const sepCols = Array.from({ length: width }, (_, x) => isSeparatorLine(x, height, width));
+
+      function findRanges(seps: boolean[]): [number, number][] {
+        const ranges: [number, number][] = [];
+        let inTile = false, start = 0;
+        for (let i = 0; i < seps.length; i++) {
+          if (!seps[i] && !inTile) { start = i; inTile = true; }
+          else if (seps[i] && inTile) { ranges.push([start, i - 1]); inTile = false; }
+        }
+        if (inTile) ranges.push([start, seps.length - 1]);
+        return ranges;
+      }
+
+      const rowRanges = findRanges(sepRows);
+      const colRanges = findRanges(sepCols);
+
+      if (rowRanges.length < 2 && colRanges.length < 2) { resolve(null); return; }
+
+      const tilePromises: Promise<Blob>[] = [];
+      for (const [r0, r1] of rowRanges) {
+        for (const [c0, c1] of colRanges) {
+          const tileW = c1 - c0 + 1;
+          const tileH = r1 - r0 + 1;
+          const tc = document.createElement("canvas");
+          tc.width = tileW; tc.height = tileH;
+          tc.getContext("2d")!.drawImage(canvas, c0, r0, tileW, tileH, 0, 0, tileW, tileH);
+          tilePromises.push(new Promise<Blob>(res => tc.toBlob(b => res(b!), "image/png")));
+        }
+      }
+
+      Promise.all(tilePromises).then(tiles => {
+        resolve(tiles.length > 1 ? { tiles, rows: rowRanges.length, cols: colRanges.length } : null);
+      });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+    img.src = url;
+  });
+}
 
 const SCRIPT_OPTIONS = [
   { value: "arabic", label: "Arabic" },
@@ -76,6 +143,14 @@ export default function CreateSymbolSetPage() {
   const [imageSymbols, setImageSymbols] = useState<string[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [spriteDialog, setSpriteDialog] = useState<{
+    tiles: Blob[];
+    rows: number;
+    cols: number;
+    originalFile: File;
+    previewUrls: string[];
+  } | null>(null);
 
   const toggleSetExpanded = (id: string) => {
     setExpandedSets(prev => {
@@ -185,18 +260,17 @@ export default function CreateSymbolSetPage() {
     }
   }, [existingCodeword, form]);
 
-  const handleImageUpload = async (files: FileList | File[]) => {
-    const imageFiles = Array.from(files).filter(f =>
-      ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif", "image/svg+xml"].includes(f.type)
-    );
-    if (imageFiles.length === 0) {
-      toast({ title: "Invalid files", description: "Please upload PNG, JPG, WebP, GIF, or SVG images.", variant: "destructive" });
-      return;
-    }
+  const doUpload = async (files: Array<File | Blob>) => {
     setIsUploading(true);
     try {
       const formData = new FormData();
-      imageFiles.forEach(f => formData.append("images", f));
+      files.forEach((f, i) => {
+        if (f instanceof File) {
+          formData.append("images", f);
+        } else {
+          formData.append("images", f, `tile-${i}.png`);
+        }
+      });
       const response = await fetch("/api/upload-symbol-image", {
         method: "POST",
         body: formData,
@@ -206,11 +280,45 @@ export default function CreateSymbolSetPage() {
       const data = await response.json();
       setImageSymbols(prev => [...prev, ...data.urls]);
       toast({ title: "Images uploaded", description: `${data.urls.length} image symbol(s) added.` });
-    } catch (error) {
+    } catch {
       toast({ title: "Upload failed", description: "Could not upload images. Please try again.", variant: "destructive" });
     } finally {
       setIsUploading(false);
     }
+  };
+
+  const handleImageUpload = async (files: FileList | File[]) => {
+    const imageFiles = Array.from(files).filter(f =>
+      ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif", "image/svg+xml"].includes(f.type)
+    );
+    if (imageFiles.length === 0) {
+      toast({ title: "Invalid files", description: "Please upload PNG, JPG, WebP, GIF, or SVG images.", variant: "destructive" });
+      return;
+    }
+
+    if (imageFiles.length === 1 && imageFiles[0].type !== "image/svg+xml") {
+      setIsAnalyzing(true);
+      try {
+        const detected = await detectSpriteTiles(imageFiles[0]);
+        if (detected) {
+          const previewUrls = await Promise.all(
+            detected.tiles.map(blob => new Promise<string>(res => {
+              const reader = new FileReader();
+              reader.onload = () => res(reader.result as string);
+              reader.readAsDataURL(blob);
+            }))
+          );
+          setSpriteDialog({ ...detected, originalFile: imageFiles[0], previewUrls });
+          setIsAnalyzing(false);
+          return;
+        }
+      } catch {
+        // fall through to normal upload
+      }
+      setIsAnalyzing(false);
+    }
+
+    await doUpload(imageFiles);
   };
 
   const removeImageSymbol = (index: number) => {
@@ -651,7 +759,12 @@ export default function CreateSymbolSetPage() {
                       onChange={(e) => e.target.files && handleImageUpload(e.target.files)}
                       data-testid="input-image-upload"
                     />
-                    {isUploading ? (
+                    {isAnalyzing ? (
+                      <div className="flex items-center justify-center gap-2">
+                        <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                        <span className="text-sm text-muted-foreground">Analyzing image...</span>
+                      </div>
+                    ) : isUploading ? (
                       <div className="flex items-center justify-center gap-2">
                         <Loader2 className="w-5 h-5 animate-spin text-primary" />
                         <span className="text-sm text-muted-foreground">Uploading and converting...</span>
@@ -756,6 +869,72 @@ export default function CreateSymbolSetPage() {
             </Card>
           </form>
         </Form>
+
+        {/* Sprite Sheet Detection Dialog */}
+        <Dialog open={!!spriteDialog} onOpenChange={(open) => { if (!open) setSpriteDialog(null); }}>
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Grid3X3 className="w-5 h-5 text-primary" />
+                Multiple Images Detected
+              </DialogTitle>
+              <DialogDescription>
+                This image appears to contain a {spriteDialog?.rows}×{spriteDialog?.cols} grid of{" "}
+                <strong>{spriteDialog?.tiles.length}</strong> individual symbols. Would you like to split them?
+              </DialogDescription>
+            </DialogHeader>
+
+            {spriteDialog && (
+              <div className="space-y-4 py-2">
+                <div
+                  className="grid gap-1 p-3 bg-muted/50 rounded-lg overflow-auto max-h-64"
+                  style={{ gridTemplateColumns: `repeat(${spriteDialog.cols}, minmax(0, 1fr))` }}
+                >
+                  {spriteDialog.previewUrls.slice(0, 64).map((url, i) => (
+                    <div
+                      key={i}
+                      className="aspect-square rounded border border-border bg-background flex items-center justify-center overflow-hidden"
+                      data-testid={`sprite-preview-${i}`}
+                    >
+                      <img src={url} alt={`tile ${i + 1}`} className="w-full h-full object-contain" />
+                    </div>
+                  ))}
+                </div>
+                {spriteDialog.tiles.length > 64 && (
+                  <p className="text-xs text-muted-foreground text-center">
+                    Showing first 64 of {spriteDialog.tiles.length} tiles
+                  </p>
+                )}
+              </div>
+            )}
+
+            <DialogFooter className="gap-2 sm:gap-0">
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  const file = spriteDialog!.originalFile;
+                  setSpriteDialog(null);
+                  await doUpload([file]);
+                }}
+                data-testid="button-keep-single"
+              >
+                <ImageIcon className="w-4 h-4 mr-2" />
+                Keep as single image
+              </Button>
+              <Button
+                onClick={async () => {
+                  const tiles = spriteDialog!.tiles;
+                  setSpriteDialog(null);
+                  await doUpload(tiles);
+                }}
+                data-testid="button-split-tiles"
+              >
+                <Scissors className="w-4 h-4 mr-2" />
+                Split into {spriteDialog?.tiles.length} symbols
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         {/* Delete Confirmation Dialog */}
         <Dialog open={deleteDialogOpen} onOpenChange={(open) => {

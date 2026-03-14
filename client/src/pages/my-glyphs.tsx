@@ -29,7 +29,6 @@ import {
   Check,
   Trash2,
   Lock,
-  Clock,
   AlertTriangle,
   Palette,
   RefreshCw
@@ -313,7 +312,9 @@ export default function MyGlyphsPage() {
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
                           <CardTitle className="text-base truncate">
-                            {glyph.shortCode}
+                            {glyph.createdAt
+                              ? new Date(glyph.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                              : "Glyph"}
                           </CardTitle>
                           <CardDescription className="truncate">
                             {glyph.originalUrl}
@@ -338,13 +339,9 @@ export default function MyGlyphsPage() {
                           <Eye className="w-4 h-4" />
                           <span>{glyph.accessCount || 0} views</span>
                         </div>
-                        <div className="flex items-center gap-1">
-                          <Calendar className="w-4 h-4" />
-                          <span>
-                            {glyph.createdAt
-                              ? new Date(glyph.createdAt).toLocaleDateString()
-                              : "Unknown"}
-                          </span>
+                        <div className="flex items-center gap-1 font-mono text-xs">
+                          <span className="text-muted-foreground">#</span>
+                          <span>{glyph.shortCode}</span>
                         </div>
                       </div>
 
@@ -404,7 +401,9 @@ export default function MyGlyphsPage() {
                             <div className="min-w-0 flex-1">
                               <CardTitle className="text-base flex items-center gap-2">
                                 <Lock className="w-4 h-4 text-purple-500" />
-                                {secret.shortCode}
+                                {secret.createdAt
+                                  ? new Date(secret.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                                  : "Secret"}
                               </CardTitle>
                               <CardDescription className="truncate">
                                 {secret.accessMode === "public" ? "Public" : secret.accessMode === "designated" ? "Designated" : "Individual"}
@@ -433,22 +432,9 @@ export default function MyGlyphsPage() {
                               <Eye className="w-4 h-4" />
                               <span>{secret.viewCount || 0} views</span>
                             </div>
-                            <div className="flex items-center gap-1">
-                              {secret.destructMode === "time" ? (
-                                <>
-                                  <Clock className="w-4 h-4" />
-                                  <span>{formatTimeRemaining(secret.expiresAt)}</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Calendar className="w-4 h-4" />
-                                  <span>
-                                    {secret.createdAt
-                                      ? new Date(secret.createdAt).toLocaleDateString()
-                                      : "Unknown"}
-                                  </span>
-                                </>
-                              )}
+                            <div className="flex items-center gap-1 font-mono text-xs">
+                              <span className="text-muted-foreground">#</span>
+                              <span>{secret.shortCode}</span>
                             </div>
                           </div>
 

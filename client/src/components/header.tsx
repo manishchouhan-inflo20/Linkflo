@@ -106,7 +106,7 @@ export function Header() {
                   onClick={() => handleMobileNavClick("/viewer")}
                 >
                   <Grid3X3 className="h-4 w-4" />
-                  Glyph Viewer
+                  Code Sets
                 </Button>
               </nav>
             </SheetContent>
@@ -157,7 +157,7 @@ export function Header() {
               data-testid="nav-glyph-viewer"
             >
               <Grid3X3 className="h-4 w-4" />
-              Glyph Viewer
+              Code Sets
             </Button>
           </Link>
           <ThemeToggle />
@@ -197,7 +197,7 @@ export function Header() {
                 <DropdownMenuItem asChild>
                   <Link href="/viewer" className="cursor-pointer" data-testid="menu-glyph-viewer">
                     <Grid3X3 className="mr-2 h-4 w-4" />
-                    Glyph Viewer
+                    Code Sets
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>

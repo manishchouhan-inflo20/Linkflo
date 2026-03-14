@@ -233,7 +233,7 @@ export default function MyGlyphsPage() {
       >
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h1 className="text-3xl font-bold mb-2">My Glyphs</h1>
+            <h1 className="text-3xl font-bold mb-2">My Glyphs & Secrets</h1>
             <p className="text-muted-foreground">
               Manage your created glyph sequences and secrets
             </p>

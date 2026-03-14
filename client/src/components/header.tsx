@@ -19,7 +19,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { LogOut, User, QrCode, ScanLine, LayoutGrid, Menu, Lock, Scale, Palette, BarChart3, Grid3X3, Activity } from "lucide-react";
+import { LogOut, User, QrCode, ScanLine, LayoutGrid, Menu, Scale, Palette, BarChart3, Grid3X3, Activity } from "lucide-react";
 
 export function Header() {
   const { user, isAuthenticated, logout, isLoading } = useAuth();
@@ -51,8 +51,7 @@ export function Header() {
 
   const navItems = [
     { href: "/generate", label: "Generate", icon: QrCode },
-    { href: "/my-glyphs", label: "My Glyphs", icon: LayoutGrid },
-    { href: "/secret", label: "My Secrets", icon: Lock },
+    { href: "/my-glyphs", label: "My Glyphs & Secrets", icon: LayoutGrid },
   ];
 
   const handleMobileNavClick = (href: string) => {
@@ -192,19 +191,13 @@ export function Header() {
                 <DropdownMenuItem asChild>
                   <Link href="/my-glyphs" className="cursor-pointer" data-testid="menu-my-glyphs">
                     <LayoutGrid className="mr-2 h-4 w-4" />
-                    My Glyphs
+                    My Glyphs & Secrets
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link href="/viewer" className="cursor-pointer" data-testid="menu-glyph-viewer">
                     <Grid3X3 className="mr-2 h-4 w-4" />
                     Glyph Viewer
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/secret" className="cursor-pointer" data-testid="menu-my-secrets">
-                    <Lock className="mr-2 h-4 w-4" />
-                    My Secrets
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>

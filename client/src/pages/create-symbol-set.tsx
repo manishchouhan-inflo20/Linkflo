@@ -34,7 +34,7 @@ const formSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters").max(50, "Name must be less than 50 characters"),
   codeword: z.string().min(3, "Codeword must be at least 3 characters").max(32, "Codeword must be less than 32 characters").regex(/^[a-z0-9_-]+$/, "Codeword can only contain lowercase letters, numbers, hyphens, and underscores"),
   description: z.string().max(200, "Description must be less than 200 characters").optional(),
-  script: z.string().min(1, "Please select a script type"),
+  script: z.string().optional().default(""),
   symbolsText: z.string().optional().default(""),
 });
 
@@ -341,7 +341,7 @@ export default function CreateSymbolSetPage() {
         name: values.name,
         codeword: values.codeword,
         description: values.description || "",
-        script: values.script,
+        script: values.script || "symbols",
         symbols: symbols,
         symbolCount: symbols.length,
         isPublic: true,
@@ -686,14 +686,17 @@ export default function CreateSymbolSetPage() {
                   name="script"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Script Type</FormLabel>
+                      <FormLabel className="flex items-center gap-1">
+                        Script Type
+                        <span className="text-xs text-muted-foreground font-normal">(optional)</span>
+                      </FormLabel>
                       <Select
                         onValueChange={field.onChange}
                         defaultValue={field.value}
                       >
                         <FormControl>
                           <SelectTrigger data-testid="select-script">
-                            <SelectValue placeholder="Select a script type" />
+                            <SelectValue placeholder="Select a script type (optional)" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -705,7 +708,7 @@ export default function CreateSymbolSetPage() {
                         </SelectContent>
                       </Select>
                       <FormDescription>
-                        This determines how your symbols will be displayed
+                        Helps with analytics and display — defaults to Symbols if not selected
                       </FormDescription>
                       <FormMessage />
                     </FormItem>

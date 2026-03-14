@@ -108,6 +108,15 @@ export function Header() {
                   <Grid3X3 className="h-4 w-4" />
                   Glyph Viewer
                 </Button>
+                <Button
+                  variant={location === "/secret" ? "secondary" : "ghost"}
+                  className="w-full justify-start gap-3"
+                  data-testid="mobile-nav-my-secrets"
+                  onClick={() => handleMobileNavClick("/secret")}
+                >
+                  <Lock className="h-4 w-4" />
+                  My Secrets
+                </Button>
               </nav>
             </SheetContent>
           </Sheet>
@@ -160,6 +169,17 @@ export function Header() {
               Glyph Viewer
             </Button>
           </Link>
+          <Link href="/secret">
+            <Button
+              variant={location === "/secret" ? "secondary" : "ghost"}
+              size="sm"
+              className="hidden md:flex gap-2"
+              data-testid="nav-my-secrets"
+            >
+              <Lock className="h-4 w-4" />
+              My Secrets
+            </Button>
+          </Link>
           <ThemeToggle />
 
           {isLoading ? (
@@ -201,9 +221,9 @@ export function Header() {
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link href="/secret" className="cursor-pointer" data-testid="menu-secrets">
+                  <Link href="/secret" className="cursor-pointer" data-testid="menu-my-secrets">
                     <Lock className="mr-2 h-4 w-4" />
-                    Secrets
+                    My Secrets
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>

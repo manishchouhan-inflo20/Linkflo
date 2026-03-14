@@ -146,7 +146,7 @@ export async function setupAuth(app: Express) {
       const data = await quickAuth(code, redirectUri);
       const { user: inflUser } = data;
 
-      console.log("Inflo SSO quick-auth user fields:", Object.keys(inflUser), JSON.stringify(inflUser));
+      console.log("Inflo SSO quick-auth user fields:", Object.keys(inflUser));
 
       if (data.id_token) {
         const valid = await verifyIdToken(data.id_token);

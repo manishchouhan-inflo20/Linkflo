@@ -54,10 +54,15 @@ class AuthStorage implements IAuthStorage {
       }
     }
 
-    const { id: _ignored, ...insertData } = userData as any;
     const [user] = await db
       .insert(users)
-      .values(insertData)
+      .values({
+        infloUserKey: userData.infloUserKey,
+        email: userData.email,
+        firstName: userData.firstName,
+        lastName: userData.lastName,
+        profileImageUrl: userData.profileImageUrl,
+      })
       .returning();
     return user;
   }

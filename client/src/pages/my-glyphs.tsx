@@ -190,8 +190,6 @@ export default function MyGlyphsPage() {
     return `${minutes}m`;
   };
 
-  const MAX_PREVIEW_GLYPHS = 4;
-
   if (authLoading) {
     return (
       <div className="container mx-auto px-4 py-8 flex items-center justify-center min-h-[60vh]">
@@ -299,7 +297,6 @@ export default function MyGlyphsPage() {
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {glyphs.map((glyph, index) => {
-              const extraGlyphs = glyph.glyphSequence.length - MAX_PREVIEW_GLYPHS;
               return (
                 <motion.div
                   key={glyph.id}
@@ -328,17 +325,12 @@ export default function MyGlyphsPage() {
                     <CardContent className="space-y-4">
                       <div className="py-4 flex flex-col items-center gap-2">
                         <GlyphDisplay
-                          glyphs={glyph.glyphSequence.slice(0, MAX_PREVIEW_GLYPHS)}
+                          glyphs={glyph.glyphSequence}
                           script={glyph.script}
                           size="md"
                           animated={false}
                           symbolSetName={glyph.symbolSetId ? symbolSetNameMap[glyph.symbolSetId] : undefined}
                         />
-                        {extraGlyphs > 0 && (
-                          <Badge variant="outline" className="text-xs">
-                            +{extraGlyphs} more
-                          </Badge>
-                        )}
                       </div>
 
                       <div className="flex items-center justify-between text-sm text-muted-foreground">
@@ -394,7 +386,6 @@ export default function MyGlyphsPage() {
             ) : (
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {secrets.map((secret, index) => {
-                  const extraGlyphs = secret.glyphSequence.length - MAX_PREVIEW_GLYPHS;
                   const isExpired = secret.isDestroyed || (secret.expiresAt && new Date(secret.expiresAt) < new Date());
                   return (
                     <motion.div
@@ -431,15 +422,10 @@ export default function MyGlyphsPage() {
                         <CardContent className="space-y-4">
                           <div className="py-4 flex flex-col items-center gap-2">
                             <GlyphDisplay
-                              glyphs={secret.glyphSequence.slice(0, MAX_PREVIEW_GLYPHS)}
+                              glyphs={secret.glyphSequence}
                               size="md"
                               animated={false}
                             />
-                            {extraGlyphs > 0 && (
-                              <Badge variant="outline" className="text-xs">
-                                +{extraGlyphs} more
-                              </Badge>
-                            )}
                           </div>
 
                           <div className="flex items-center justify-between text-sm text-muted-foreground">

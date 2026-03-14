@@ -22,6 +22,7 @@ import { GlyphImageShare } from "@/components/glyph-image-share";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Link } from "wouter";
 import type { SymbolSet, GlyphRecord } from "@shared/schema";
+import { isImageSymbol } from "@/lib/symbol-names";
 
 const formSchema = z.object({
   url: z.string().url("Please enter a valid URL"),
@@ -232,25 +233,39 @@ export default function GeneratePage() {
                                 {(() => {
                                   const customSets = [...symbolSets].filter(s => !s.isDefault).sort((a, b) => a.name.localeCompare(b.name));
                                   const defaultSets = [...symbolSets].filter(s => s.isDefault).sort((a, b) => a.name.localeCompare(b.name));
+
+                                  const renderSetItem = (set: SymbolSet) => {
+                                    const preview = set.symbols.slice(0, 3);
+                                    return (
+                                      <SelectItem key={set.id} value={set.id} textValue={set.name}>
+                                        <span className="flex items-center gap-2 w-full">
+                                          <span className="flex items-center gap-0.5 shrink-0">
+                                            {preview.map((sym, i) =>
+                                              isImageSymbol(sym) ? (
+                                                <img key={i} src={sym} alt="" className="w-4 h-4 object-contain" />
+                                              ) : (
+                                                <span key={i} className="text-sm leading-none">{sym}</span>
+                                              )
+                                            )}
+                                          </span>
+                                          <span className="truncate text-sm">{set.name}</span>
+                                          <span className="ml-auto text-xs text-muted-foreground shrink-0">{set.symbolCount}</span>
+                                        </span>
+                                      </SelectItem>
+                                    );
+                                  };
+
                                   return (
                                     <>
                                       {customSets.length > 0 && (
                                         <>
                                           <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Your Sets</div>
-                                          {customSets.map((set) => (
-                                            <SelectItem key={set.id} value={set.id}>
-                                              {set.name} ({set.symbolCount} symbols)
-                                            </SelectItem>
-                                          ))}
+                                          {customSets.map(renderSetItem)}
                                           <div className="border-t my-1" />
                                           <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Standard Sets</div>
                                         </>
                                       )}
-                                      {defaultSets.map((set) => (
-                                        <SelectItem key={set.id} value={set.id}>
-                                          {set.name} ({set.symbolCount} symbols)
-                                        </SelectItem>
-                                      ))}
+                                      {defaultSets.map(renderSetItem)}
                                     </>
                                   );
                                 })()}

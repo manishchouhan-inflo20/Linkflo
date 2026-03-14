@@ -52,6 +52,7 @@ export function Header() {
   const navItems = [
     { href: "/generate", label: "Generate", icon: QrCode },
     { href: "/my-glyphs", label: "My Glyphs", icon: LayoutGrid },
+    { href: "/secret", label: "My Secrets", icon: Lock },
   ];
 
   const handleMobileNavClick = (href: string) => {
@@ -108,15 +109,6 @@ export function Header() {
                   <Grid3X3 className="h-4 w-4" />
                   Glyph Viewer
                 </Button>
-                <Button
-                  variant={location === "/secret" ? "secondary" : "ghost"}
-                  className="w-full justify-start gap-3"
-                  data-testid="mobile-nav-my-secrets"
-                  onClick={() => handleMobileNavClick("/secret")}
-                >
-                  <Lock className="h-4 w-4" />
-                  My Secrets
-                </Button>
               </nav>
             </SheetContent>
           </Sheet>
@@ -167,17 +159,6 @@ export function Header() {
             >
               <Grid3X3 className="h-4 w-4" />
               Glyph Viewer
-            </Button>
-          </Link>
-          <Link href="/secret">
-            <Button
-              variant={location === "/secret" ? "secondary" : "ghost"}
-              size="sm"
-              className="hidden md:flex gap-2"
-              data-testid="nav-my-secrets"
-            >
-              <Lock className="h-4 w-4" />
-              My Secrets
             </Button>
           </Link>
           <ThemeToggle />

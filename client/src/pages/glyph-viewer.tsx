@@ -1,12 +1,13 @@
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
-  Search, Grid3X3, ChevronDown, ChevronUp, Copy, Check
+  Search, Grid3X3, ChevronDown, ChevronUp, Copy, Check, Plus
 } from "lucide-react";
 import { getSymbolName, getSymbolSetColor, isImageSymbol } from "@/lib/symbol-names";
 import { useToast } from "@/hooks/use-toast";
@@ -96,11 +97,18 @@ export default function GlyphViewerPage() {
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-6xl" data-testid="glyph-viewer-page">
-      <div className="text-center mb-8">
-        <h1 className="text-3xl font-bold mb-2" data-testid="text-viewer-title">Glyph Viewer</h1>
-        <p className="text-muted-foreground">
-          Browse all {standardSets.length} standard symbol sets — {totalSymbolCount.toLocaleString()} symbols across {Object.keys(categoryMap).length} categories
-        </p>
+      <div className="flex items-start justify-between mb-8">
+        <div>
+          <h1 className="text-3xl font-bold mb-2" data-testid="text-viewer-title">Code Sets</h1>
+          <p className="text-muted-foreground">
+            Browse all {standardSets.length} standard symbol sets — {totalSymbolCount.toLocaleString()} symbols across {Object.keys(categoryMap).length} categories
+          </p>
+        </div>
+        <Link href="/create-symbol-set">
+          <Button data-testid="button-create-symbol-set">
+            <Plus className="w-4 h-4 mr-2" /> Create
+          </Button>
+        </Link>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3 mb-6">

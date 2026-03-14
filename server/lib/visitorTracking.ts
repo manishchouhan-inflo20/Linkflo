@@ -3,6 +3,7 @@ import { storage } from "../storage";
 import type { InsertGlyphVisit, InsertAuditLog } from "@shared/schema";
 
 interface VisitorInfo {
+  ip: string;
   ipHash: string;
   visitorHash: string;
   country?: string;
@@ -99,6 +100,7 @@ export function extractVisitorInfo(req: any): VisitorInfo {
     : undefined;
   
   return {
+    ip,
     ipHash,
     visitorHash,
     country: cfCountry,
@@ -182,6 +184,7 @@ export async function recordAuditTrail(
       userId,
       sessionHash: info.sessionHash,
       ipHash: info.ipHash,
+      ipAddress: info.ip !== "unknown" ? info.ip : undefined,
       country: info.country,
       region: info.region,
       city: info.city,

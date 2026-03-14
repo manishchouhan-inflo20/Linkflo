@@ -40,6 +40,7 @@ import {
   Clock,
   FileText,
   LogIn,
+  Unlock,
 } from "lucide-react";
 import type { AuditLog, GlyphVisit } from "@shared/schema";
 
@@ -80,6 +81,7 @@ const ACTION_ICONS: Record<string, typeof Activity> = {
   delete: Trash2,
   login: LogIn,
   view: Eye,
+  reveal: Unlock,
   renew: RefreshCw,
 };
 
@@ -91,6 +93,7 @@ const ACTION_COLORS: Record<string, string> = {
   delete: "bg-red-500/10 text-red-600 dark:text-red-400",
   login: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400",
   view: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
+  reveal: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
   renew: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
 };
 
@@ -349,6 +352,7 @@ export default function SuperAdminMonitor() {
                       <SelectItem value="delete">Delete</SelectItem>
                       <SelectItem value="login">Login</SelectItem>
                       <SelectItem value="view">View</SelectItem>
+                      <SelectItem value="reveal">Reveal</SelectItem>
                       <SelectItem value="renew">Renew</SelectItem>
                     </SelectContent>
                   </Select>
@@ -432,13 +436,26 @@ export default function SuperAdminMonitor() {
                             </div>
                           )}
 
+                          {metadata?.revealed === true && (
+                            <div className="mt-1.5">
+                              <Badge className="text-xs px-2 py-0.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20">
+                                Revealed
+                              </Badge>
+                            </div>
+                          )}
+
                           <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground flex-wrap">
-                            {log.ipHash && (
+                            {log.ipAddress ? (
+                              <span className="flex items-center gap-1 font-mono">
+                                <Hash className="h-3 w-3" />
+                                {log.ipAddress}
+                              </span>
+                            ) : log.ipHash ? (
                               <span className="flex items-center gap-1 font-mono">
                                 <Hash className="h-3 w-3" />
                                 {log.ipHash.slice(0, 16)}...
                               </span>
-                            )}
+                            ) : null}
                             {log.country && (
                               <span className="flex items-center gap-1">
                                 <Globe className="h-3 w-3" />

@@ -374,6 +374,7 @@ export async function registerRoutes(
       recordAuditTrail(req, "resolve", "glyph", record.id, {
         shortCode: req.params.shortCode,
         originalUrl: record.originalUrl,
+        revealed: true,
       }).catch(() => {});
       
       res.json({ url: record.originalUrl });
@@ -533,6 +534,23 @@ export async function registerRoutes(
         expiresAt: secret.expiresAt,
         createdAt: secret.createdAt,
       });
+    } catch (error) {
+      handleError(res, error);
+    }
+  });
+
+  // Record that a secret was successfully revealed (decrypted client-side)
+  app.post("/api/secrets/:shortCode/revealed", async (req: any, res) => {
+    try {
+      const secret = await storage.getSecretByShortCode(req.params.shortCode);
+      if (!secret) {
+        return res.status(404).json({ message: "Secret not found" });
+      }
+      recordAuditTrail(req, "reveal", "secret", secret.id, {
+        shortCode: req.params.shortCode,
+        revealed: true,
+      }).catch(() => {});
+      res.json({ ok: true });
     } catch (error) {
       handleError(res, error);
     }

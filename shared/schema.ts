@@ -295,6 +295,7 @@ export const auditLog = pgTable("audit_log", {
   sessionHash: varchar("session_hash", { length: 64 }),
 
   ipHash: varchar("ip_hash", { length: 64 }),
+  ipAddress: varchar("ip_address", { length: 45 }),
   country: varchar("country", { length: 2 }),
   region: varchar("region", { length: 100 }),
   city: varchar("city", { length: 100 }),

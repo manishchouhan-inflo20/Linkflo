@@ -92,6 +92,7 @@ export default function SecretView() {
       const decrypted = await decryptMessage(payload, keyToUse);
       setDecryptedMessage(decrypted);
       setViewState("revealed");
+      fetch(`/api/secrets/${shortCode}/revealed`, { method: "POST" }).catch(() => {});
     } catch (error) {
       toast({
         title: "Decryption Failed",

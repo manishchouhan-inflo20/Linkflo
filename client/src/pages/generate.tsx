@@ -229,11 +229,31 @@ export default function GeneratePage() {
                               <SelectItem value="default">Default (English Words)</SelectItem>
                             ) : (
                               <>
-                                {[...symbolSets].sort((a, b) => a.name.localeCompare(b.name)).map((set) => (
-                                  <SelectItem key={set.id} value={set.id}>
-                                    {set.name} ({set.symbolCount} symbols)
-                                  </SelectItem>
-                                ))}
+                                {(() => {
+                                  const customSets = [...symbolSets].filter(s => !s.isDefault).sort((a, b) => a.name.localeCompare(b.name));
+                                  const defaultSets = [...symbolSets].filter(s => s.isDefault).sort((a, b) => a.name.localeCompare(b.name));
+                                  return (
+                                    <>
+                                      {customSets.length > 0 && (
+                                        <>
+                                          <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Your Sets</div>
+                                          {customSets.map((set) => (
+                                            <SelectItem key={set.id} value={set.id}>
+                                              {set.name} ({set.symbolCount} symbols)
+                                            </SelectItem>
+                                          ))}
+                                          <div className="border-t my-1" />
+                                          <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Standard Sets</div>
+                                        </>
+                                      )}
+                                      {defaultSets.map((set) => (
+                                        <SelectItem key={set.id} value={set.id}>
+                                          {set.name} ({set.symbolCount} symbols)
+                                        </SelectItem>
+                                      ))}
+                                    </>
+                                  );
+                                })()}
                                 <div className="border-t my-1" />
                                 <a href="/create-symbol-set" className="block">
                                   <div className="relative flex w-full cursor-pointer select-none items-center rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none hover:bg-accent hover:text-accent-foreground">

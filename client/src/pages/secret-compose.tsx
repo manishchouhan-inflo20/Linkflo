@@ -14,6 +14,7 @@ import { Lock, Eye, Clock, Users, Share2, Copy, Check, AlertTriangle, Sparkles, 
 import { SecretGlyphImageShare } from "@/components/secret-glyph-image-share";
 import { Slider } from "@/components/ui/slider";
 import type { SymbolSet } from "@shared/schema";
+import { isImageSymbol } from "@/lib/symbol-names";
 import { GlyphDisplay } from "@/components/glyph-display";
 import { ConsentGate } from "@/components/consent-gate";
 import { Link } from "wouter";
@@ -444,14 +445,43 @@ export default function SecretCompose() {
                         <SelectValue placeholder="Select a symbol set" />
                       </SelectTrigger>
                       <SelectContent>
-                        {[...symbolSets].sort((a, b) => a.name.localeCompare(b.name)).map((set) => (
-                          <SelectItem key={set.id} value={set.id}>
-                            <span className="flex items-center gap-2">
-                              <span>{set.symbols?.[0]}</span>
-                              {set.name}
-                            </span>
-                          </SelectItem>
-                        ))}
+                        {(() => {
+                          const customSets = [...symbolSets].filter(s => !s.isDefault).sort((a, b) => a.name.localeCompare(b.name));
+                          const defaultSets = [...symbolSets].filter(s => s.isDefault).sort((a, b) => a.name.localeCompare(b.name));
+                          const renderSetItem = (set: SymbolSet) => {
+                            const preview = set.symbols.slice(0, 3);
+                            return (
+                              <SelectItem key={set.id} value={set.id} textValue={set.name}>
+                                <span className="flex items-center gap-2 w-full">
+                                  <span className="flex items-center gap-0.5 shrink-0">
+                                    {preview.map((sym, i) =>
+                                      isImageSymbol(sym) ? (
+                                        <img key={i} src={sym} alt="" className="w-4 h-4 object-contain" />
+                                      ) : (
+                                        <span key={i} className="text-sm leading-none">{sym}</span>
+                                      )
+                                    )}
+                                  </span>
+                                  <span className="truncate text-sm">{set.name}</span>
+                                  <span className="ml-auto text-xs text-muted-foreground shrink-0">{set.symbolCount}</span>
+                                </span>
+                              </SelectItem>
+                            );
+                          };
+                          return (
+                            <>
+                              {customSets.length > 0 && (
+                                <>
+                                  <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Your Sets</div>
+                                  {customSets.map(renderSetItem)}
+                                  <div className="border-t my-1" />
+                                  <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Standard Sets</div>
+                                </>
+                              )}
+                              {defaultSets.map(renderSetItem)}
+                            </>
+                          );
+                        })()}
                         <div className="border-t my-1" />
                         <a href="/create-symbol-set" className="block">
                           <div className="relative flex w-full cursor-pointer select-none items-center rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none hover:bg-accent hover:text-accent-foreground">

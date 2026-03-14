@@ -730,17 +730,19 @@ export default function MyGlyphsPage() {
                       <p className="font-medium">{selectedSecret.viewCount || 0}</p>
                     </div>
                     <div className="space-y-1">
-                      <p className="text-muted-foreground">
-                        {selectedSecret.destructMode === "time" ? "Expires" : "Created"}
-                      </p>
+                      <p className="text-muted-foreground">Created</p>
                       <p className="font-medium">
-                        {selectedSecret.destructMode === "time" 
-                          ? formatTimeRemaining(selectedSecret.expiresAt)
-                          : selectedSecret.createdAt 
-                            ? new Date(selectedSecret.createdAt).toLocaleDateString()
-                            : "Unknown"}
+                        {selectedSecret.createdAt
+                          ? new Date(selectedSecret.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                          : "Unknown"}
                       </p>
                     </div>
+                    {selectedSecret.destructMode === "time" && (
+                      <div className="space-y-1 col-span-2">
+                        <p className="text-muted-foreground">Expires</p>
+                        <p className="font-medium">{formatTimeRemaining(selectedSecret.expiresAt)}</p>
+                      </div>
+                    )}
                   </div>
 
                   <div className="pt-2 border-t">

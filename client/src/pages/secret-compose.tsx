@@ -214,7 +214,7 @@ export default function SecretCompose() {
                 <div className="flex gap-2 text-sm">
                   <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
                   <p className="text-amber-700 dark:text-amber-400/80">
-                    The decryption key is in the URL after #. The server never sees this key, making your message truly private.
+                    The decryption key is in the URL after #. Log in now if you want to be able to delete this secret later — otherwise, once it’s out in the wild, you may lose that ability forever.
                   </p>
                 </div>
               </div>

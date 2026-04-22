@@ -436,6 +436,9 @@ export default function GeneratePage() {
                       <p>Set: {symbolSets.find(s => s.id === result.symbolSetId)?.name || "Default"}</p>
                       <p>Script: {result.script}</p>
                       <p>Original: {result.originalUrl}</p>
+                      <p className="text-amber-600 dark:text-amber-400">
+                        Save this result now by logging in if you want to keep delete access later.
+                      </p>
                     </div>
 
                     <div className="pt-2 border-t">

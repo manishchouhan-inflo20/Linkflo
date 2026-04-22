@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Copy, Download, Share2, Image, Loader2, Check } from "lucide-react";
 import * as QRCode from "qrcode";
-import { isImageSymbol } from "@/lib/symbol-names";
+import { getSymbolName, isImageSymbol } from "@/lib/symbol-names";
 import type { GlyphRecord } from "@shared/schema";
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -25,6 +25,11 @@ export function GlyphImageShare({ glyph, siteUrl }: GlyphImageShareProps) {
   const { toast } = useToast();
   const [isGenerating, setIsGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  const glyphNames = glyph.glyphSequence.map((symbol) => getSymbolName(symbol));
+  const glyphTextWithNames = glyph.glyphSequence
+    .map((symbol, index) => `${symbol} (${glyphNames[index]})`)
+    .join(" ");
 
   const generateImage = useCallback(async (): Promise<Blob | null> => {
     const canvas = document.createElement("canvas");
@@ -250,7 +255,7 @@ export function GlyphImageShare({ glyph, siteUrl }: GlyphImageShareProps) {
       const prefillParam = encodeURIComponent(glyph.glyphSequence.join(","));
       const scanLink = `${siteUrl}/scan?g=${prefillParam}`;
       const shortLink = `${siteUrl}/r/${glyph.shortCode}`;
-      const glyphText = glyph.glyphSequence.join(" ");
+      const glyphText = glyphTextWithNames;
 
       const htmlContent = `<div><p>${glyphText}</p><p><a href="${scanLink}">Decode this glyph</a> · <a href="${shortLink}">Open link</a></p></div>`;
       const textContent = `${glyphText}\nDecode: ${scanLink}\nOpen: ${shortLink}`;
@@ -304,7 +309,7 @@ export function GlyphImageShare({ glyph, siteUrl }: GlyphImageShareProps) {
       if (!blob) throw new Error("Failed to generate image");
       const file = new File([blob], `linkflo-glyph-${glyph.shortCode}.png`, { type: "image/png" });
       const shortLink = `${siteUrl}/r/${glyph.shortCode}`;
-      const shareText = `${glyph.glyphSequence.join(" ")}\n\nOpen link: ${shortLink}`;
+      const shareText = `${glyphTextWithNames}\n\nOpen link: ${shortLink}`;
 
       if (navigator.share && navigator.canShare({ files: [file] })) {
         const shareData: ShareData = { title: "LinkFlo Glyph", text: shareText, files: [file] };

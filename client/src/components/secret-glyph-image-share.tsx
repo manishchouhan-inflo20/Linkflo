@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Copy, Download, Share2, Image, Loader2, Check } from "lucide-react";
 import * as QRCode from "qrcode";
+import { getSymbolName } from "@/lib/symbol-names";
 
 interface SecretGlyphImageShareProps {
   shortCode: string;
@@ -15,6 +16,10 @@ export function SecretGlyphImageShare({ shortCode, glyphSequence, passphrase, si
   const { toast } = useToast();
   const [isGenerating, setIsGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
+  const glyphNames = glyphSequence.map((symbol) => getSymbolName(symbol));
+  const glyphTextWithNames = glyphSequence
+    .map((symbol, index) => `${symbol} (${glyphNames[index]})`)
+    .join(" ");
 
   const generateImage = useCallback(async (): Promise<Blob | null> => {
     const canvas = document.createElement("canvas");
@@ -227,7 +232,7 @@ export function SecretGlyphImageShare({ shortCode, glyphSequence, passphrase, si
       const prefillParam = encodeURIComponent(glyphSequence.join(","));
       const scanLink = `${siteUrl}/scan?g=${prefillParam}`;
       const secretLink = `${siteUrl}/secret/${shortCode}`;
-      const glyphText = glyphSequence.join(" ");
+      const glyphText = glyphTextWithNames;
 
       const htmlContent = `<div><p>${glyphText}</p><p><a href="${scanLink}">Decode glyphs</a> · <a href="${secretLink}">View secret</a></p></div>`;
       const textContent = `${glyphText}\nDecode: ${scanLink}\nView secret: ${secretLink}`;
@@ -281,7 +286,7 @@ export function SecretGlyphImageShare({ shortCode, glyphSequence, passphrase, si
       if (!blob) throw new Error("Failed to generate image");
       const file = new File([blob], `linkflo-secret-${shortCode}.png`, { type: "image/png" });
       const fullUrl = passphrase ? `${siteUrl}/secret/${shortCode}#${passphrase}` : `${siteUrl}/secret/${shortCode}`;
-      const shareText = `${glyphSequence.join(" ")}\n\nDecrypt this secret: ${fullUrl}`;
+      const shareText = `${glyphTextWithNames}\n\nDecrypt this secret: ${fullUrl}`;
 
       if (navigator.share && navigator.canShare({ files: [file] })) {
         const shareData: ShareData = { title: "LinkFlo Secret Message", text: shareText, files: [file] };
